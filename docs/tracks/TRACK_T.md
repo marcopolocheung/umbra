@@ -23,9 +23,21 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
 
 ## Current state
 
-- **Active checkpoint:** none started. Begin at **T0**.
-- **Done:** research (the two docs above), 2026-12-04.
-- **Open PRs:** none.
+- **Active checkpoint:** T0 in review (branch `feat/t0-city-aware-transit`). Next: **T1a**.
+- **Done:** research (the two docs above), 2026-12-04. T0 implementation, 2026-12-04:
+  - `app/lib/city/registry.ts` (`CityId`, `CITIES {bounds, zone}`, `cityFor`, `cityAt`).
+    The per-city transit prefix is derived (`transit/<city>`) rather than stored.
+  - The pointer parser is bound to a city.
+  - The loader is city-relative, with a per-city cache.
+  - `fetchBestTrainGraph` skips published data outside every city.
+  - Producer: generation ids carry their region; `publish` derives prefix and dataset from
+    the id (`src/region.ts`), and refuses an `R2_TRANSIT_PREFIX` override that names another
+    city.
+  - **Deferred to T1a:** the `--region` CLI flag on `build`. `generationId(…, region)`
+    exists, but nothing builds HK until T1a's builder does.
+  - Producer tests run with `node --import tsx --test test/*.test.ts` where the `tsx` CLI's
+    IPC socket is sandboxed.
+- **Open PRs:** T0 (see branch above).
 - **Decisions made (owner, 2026-12-04):**
   - Build order: MTR → live MTR → bus + minibus → tram/ferry/Peak Tram.
   - Averaged run times are acceptable. Live data matters for **waits, delays, short-turns

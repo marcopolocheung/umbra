@@ -88,6 +88,7 @@ async function publish(
   shards: Record<string, ReturnType<typeof subwayShard> | ReturnType<typeof busShard>>,
   gen = generation,
   withBounds = false,
+  city = "nyc",
 ): Promise<Published> {
   const encoder = new TextEncoder();
   const bodies = new Map<string, Uint8Array>();
@@ -122,9 +123,9 @@ async function publish(
   return {
     pointer: {
       version: 1,
-      dataset: "nyc-transit",
+      dataset: `${city}-transit`,
       generation: gen,
-      manifestPath: `transit/nyc/${gen}/manifest.json`,
+      manifestPath: `transit/${city}/${gen}/manifest.json`,
       manifestSha256: await sha256Hex(manifestBytes),
     },
     manifestBytes,
@@ -192,6 +193,44 @@ describe("transit pointer", () => {
     expect(() => parseTransitPointer({ ...valid, manifestSha256: "zz" })).toThrow(/pointer/);
     expect(() => parseTransitPointer(null)).toThrow(/pointer/);
     expect(() => parseTransitPointer([])).toThrow(/pointer/);
+  });
+
+  it("parses a Hong Kong pointer for Hong Kong", () => {
+    const hkGeneration = "hk-2026-12-04-0123456789ab";
+    const hk = {
+      ...valid,
+      dataset: "hk-transit",
+      generation: hkGeneration,
+      manifestPath: `transit/hk/${hkGeneration}/manifest.json`,
+    };
+    const pointer = parseTransitPointer(hk, "hk");
+    expect(pointer.dataset).toBe("hk-transit");
+    expect(pointer.generation).toBe(hkGeneration);
+  });
+
+  it("never lets one city's pointer stand in for another's", () => {
+    const hkGeneration = "hk-2026-12-04-0123456789ab";
+    const hk = {
+      ...valid,
+      dataset: "hk-transit",
+      generation: hkGeneration,
+      manifestPath: `transit/hk/${hkGeneration}/manifest.json`,
+    };
+    // A promoted HK generation must not route New York, and vice versa.
+    expect(() => parseTransitPointer(hk, "nyc")).toThrow(/pointer/);
+    expect(() => parseTransitPointer(hk)).toThrow(/pointer/);
+    expect(() => parseTransitPointer(valid, "hk")).toThrow(/pointer/);
+    // Each field is bound to the city on its own, not only as a set.
+    expect(() => parseTransitPointer({ ...hk, dataset: "nyc-transit" }, "hk")).toThrow(/pointer/);
+    expect(() =>
+      parseTransitPointer({ ...hk, manifestPath: `transit/nyc/${hkGeneration}/manifest.json` }, "hk"),
+    ).toThrow(/pointer/);
+    expect(() =>
+      parseTransitPointer(
+        { ...hk, generation, manifestPath: `transit/hk/${generation}/manifest.json` },
+        "hk",
+      ),
+    ).toThrow(/pointer/);
   });
 
   it("refuses a manifestPath that is not this generation's", () => {
@@ -657,6 +696,51 @@ describe("transit transport", () => {
     controller.abort();
     await expect(aborted).rejects.toThrow(/abort/i);
     expect((await kept)?.generation).toBe(generation);
+  });
+
+  it("loads a city's dataset from that city's pointer", async () => {
+    const hkGeneration = "hk-2026-12-04-0123456789ab";
+    const published = await publish({ "subway.json": subwayShard() }, hkGeneration, false, "hk");
+    const calls = stubFetch(published);
+    const dataset = await loadTransitDataset({ subway: true }, undefined, undefined, "hk");
+
+    expect(dataset?.generation).toBe(hkGeneration);
+    expect(calls[0]).toBe(`${base}/transit/hk/current.json`);
+    expect(calls).toContain(`${base}/transit/hk/${hkGeneration}/manifest.json`);
+    expect(calls).toContain(`${base}/transit/hk/${hkGeneration}/subway.json`);
+    expect(calls.some((u) => u.includes("/transit/nyc/"))).toBe(false);
+  });
+
+  it("keeps each city's loaded dataset apart", async () => {
+    const hkGeneration = "hk-2026-12-04-0123456789ab";
+    const nyc = await publish({ "subway.json": subwayShard() });
+    const hkShard = subwayShard();
+    hkShard.edges[0].medianSec = 120;
+    const hk = await publish({ "subway.json": hkShard }, hkGeneration, false, "hk");
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        calls.push(url);
+        const set = url.includes("/transit/hk/") ? hk : nyc;
+        if (url.endsWith("/current.json")) return { ok: true, status: 200, json: async () => set.pointer };
+        if (url.endsWith("/manifest.json")) return bytesResponse(set.manifestBytes);
+        const body = set.bodies.get(url.slice(url.lastIndexOf("/") + 1));
+        return body ? bytesResponse(body) : { ok: false, status: 404 };
+      }),
+    );
+
+    const first = await loadTransitDataset({ subway: true }, undefined, undefined, "nyc");
+    const second = await loadTransitDataset({ subway: true }, undefined, undefined, "hk");
+    const again = await loadTransitDataset({ subway: true }, undefined, undefined, "nyc");
+
+    // Stop ids only mean anything inside one city's generation: loading HK must
+    // neither hand New York HK's shard nor evict New York's.
+    expect(first?.shards.get("subway.json")?.edges[0].medianSec).toBe(90);
+    expect(second?.shards.get("subway.json")?.edges[0].medianSec).toBe(120);
+    expect(again?.generation).toBe(generation);
+    expect(again?.shards.get("subway.json")?.edges[0].medianSec).toBe(90);
+    expect(calls.filter((u) => u.endsWith(`/transit/nyc/${generation}/subway.json`))).toHaveLength(1);
   });
 
   it("drops everything when a new generation is promoted", async () => {

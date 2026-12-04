@@ -2,13 +2,15 @@
  * Chooses where a `TrainGraph` comes from: the published shards when they
  * serve the area being routed, Overpass otherwise.
  *
- * The published dataset is NYC-only, so preferring it unconditionally would
- * answer a Tokyo route with Manhattan stations and no transit option at all.
- * The graph is therefore accepted only once it is known to serve the requested
- * bbox, and Overpass remains the answer everywhere else — including when the
- * dataset is unreachable, stale or unconfigured.
+ * Datasets are published per city (`city/registry.ts`), so the bbox picks the
+ * city first: a Tokyo route asks no published dataset at all, and a Hong Kong
+ * route never sees Manhattan stations. Even inside a city the graph is accepted
+ * only once it is known to serve the requested bbox, and Overpass remains the
+ * answer everywhere else — including when the dataset is unreachable, stale or
+ * unconfigured.
  */
 
+import { cityFor } from "../city/registry";
 import { fetchTrainGraph, type TrainGraph } from "../trainGraph";
 import { loadTransitDataset } from "./remoteTransit";
 import { buildTrainGraphFromShards } from "./trainGraphAdapter";
@@ -57,6 +59,8 @@ export async function fetchBestTrainGraph(
   east: number,
   signal?: AbortSignal,
 ): Promise<TrainGraph | null> {
+  const city = cityFor({ south, west, north, east });
+  if (!city) return fetchTrainGraph(south, west, north, east, signal);
   try {
     const dataset = await loadTransitDataset(
       // Bus shards ship **no transfers at all** (measured: 0 across all six),
@@ -70,6 +74,7 @@ export async function fetchBestTrainGraph(
       { subway: true, bus: true },
       { south, west, north, east },
       signal,
+      city,
     );
     if (dataset) {
       // The manifest, not just the shards: `headwayDates` is what says which

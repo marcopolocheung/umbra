@@ -1,5 +1,7 @@
 /**
- * Fetches the published NYC transit dataset: pointer → manifest → shards.
+ * Fetches a city's published transit dataset: pointer → manifest → shards.
+ * Each city has its own pointer (`transit/<city>/current.json`) and its own
+ * cache; nothing loaded for one city is ever handed to another.
  *
  * Every hop is verified against the digest the previous hop published, so a
  * shard is parsed only once its bytes are proven to be the ones
@@ -10,6 +12,7 @@
  * off and callers fall back to whatever they did before.
  */
 
+import type { CityId } from "../city/registry";
 import {
   MAX_MANIFEST_BYTES,
   parseTransitManifest,
@@ -113,17 +116,20 @@ function getOrFetch<T>(url: string, task: () => Promise<T>): Promise<T> {
  * paying a round trip for a document that changes when a generation is
  * promoted — minutes at the very best, usually days.
  */
-export async function loadTransitPointer(signal?: AbortSignal): Promise<TransitPointer | null> {
+export async function loadTransitPointer(
+  signal?: AbortSignal,
+  city: CityId = "nyc",
+): Promise<TransitPointer | null> {
   const base = configuredBase();
   if (!base) return null;
-  const url = `${base}/transit/nyc/current.json`;
+  const url = `${base}/transit/${city}/current.json`;
   const shared = getOrFetch(url, async () => {
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
       cache: "default",
     });
-    if (!response.ok) throw new Error(`NYC transit pointer request failed (${response.status})`);
-    return parseTransitPointer(await response.json());
+    if (!response.ok) throw new Error(`${city} transit pointer request failed (${response.status})`);
+    return parseTransitPointer(await response.json(), city);
   });
   return withCallerSignal(shared, signal);
 }
@@ -141,12 +147,12 @@ export async function loadTransitManifest(
       headers: { Accept: "application/json" },
       cache: "default",
     });
-    if (!response.ok) throw new Error(`NYC transit manifest request failed (${response.status})`);
+    if (!response.ok) throw new Error(`transit manifest request failed (${response.status})`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.byteLength > MAX_MANIFEST_BYTES)
-      throw new Error("NYC transit manifest exceeds its budget");
+      throw new Error("transit manifest exceeds its budget");
     if ((await sha256Hex(bytes)) !== pointer.manifestSha256)
-      throw new Error("NYC transit manifest hash mismatch");
+      throw new Error("transit manifest hash mismatch");
     return parseTransitManifest(JSON.parse(new TextDecoder().decode(bytes)), pointer.generation);
   });
   return withCallerSignal(shared, signal);
@@ -172,12 +178,12 @@ export async function loadTransitShard(
     cache: "force-cache",
   });
   if (!response.ok)
-    throw new Error(`NYC transit shard request failed (${ref.key}, ${response.status})`);
+    throw new Error(`transit shard request failed (${ref.key}, ${response.status})`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength !== ref.bytes)
-    throw new Error(`NYC transit shard byte contract mismatch (${ref.key})`);
+    throw new Error(`transit shard byte contract mismatch (${ref.key})`);
   if ((await sha256Hex(bytes)) !== ref.sha256)
-    throw new Error(`NYC transit shard hash mismatch (${ref.key})`);
+    throw new Error(`transit shard hash mismatch (${ref.key})`);
   return parseTransitShard(JSON.parse(new TextDecoder().decode(bytes)), ref);
 }
 
@@ -213,7 +219,8 @@ export function selectShardRefs(
   });
 }
 
-let cached: TransitDataset | undefined;
+/** One loaded dataset per city. Stop ids only mean anything inside one city's generation. */
+const cached = new Map<CityId, TransitDataset>();
 
 /**
  * Loads the selected shards, reusing anything already held for the same
@@ -228,23 +235,25 @@ export async function loadTransitDataset(
   selection: ShardSelection,
   bbox?: GeoBounds,
   signal?: AbortSignal,
+  city: CityId = "nyc",
 ): Promise<TransitDataset | null> {
-  const pointer = await loadTransitPointer(signal);
+  const pointer = await loadTransitPointer(signal, city);
   if (!pointer) return null;
 
-  if (cached && cached.generation !== pointer.generation) cached = undefined;
-  const manifest = cached?.manifest ?? (await loadTransitManifest(pointer, signal));
+  let held = cached.get(city);
+  if (held && held.generation !== pointer.generation) held = undefined;
+  const manifest = held?.manifest ?? (await loadTransitManifest(pointer, signal));
   const refs = selectShardRefs(manifest, selection, bbox);
   if (refs.length === 0) return null;
 
-  const shards = new Map(cached?.shards ?? []);
+  const shards = new Map(held?.shards ?? []);
   const missing = refs.filter((ref) => !shards.has(ref.key));
   const loaded = await Promise.all(
     missing.map(async (ref) => [ref.key, await loadTransitShard(pointer, ref, signal)] as const),
   );
   for (const [key, shard] of loaded) shards.set(key, shard);
 
-  cached = { generation: pointer.generation, manifest, shards };
+  cached.set(city, { generation: pointer.generation, manifest, shards });
   return {
     generation: pointer.generation,
     manifest,
@@ -254,6 +263,6 @@ export async function loadTransitDataset(
 
 /** Test seam: the module cache outlives a single route calculation by design. */
 export function clearTransitCache(): void {
-  cached = undefined;
+  cached.clear();
   inflight.clear();
 }

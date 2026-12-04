@@ -31,7 +31,9 @@ place Umbra models terrain and permanent overhead cover.
 
 ## Current state
 
-- **Active checkpoint:** none started. Begin at **K0** (skip it if Track T's T0 has landed).
+- **Active checkpoint:** none started. **K0 is delivered by Track T's T0 PR**
+  (`app/lib/city/registry.ts`, exactly the API in K0 below, plus `NYC_BOUNDS` re-exported
+  from it). Once that merges, begin at **K1**.
 - **Done:** research, 2026-12-04.
 - **Open PRs:** none.
 - **Decisions made (owner, 2026-12-04):**
