@@ -12,6 +12,7 @@
  * standing, and the set is always *today's* whatever date the user is planning for.
  */
 
+import { CITIES } from "../lib/city/registry";
 import type { BBox } from "../lib/shadowField/ShadowField";
 
 const SHED_PERMITS_URL = "https://data.cityofnewyork.us/resource/rbx6-tga4.json";
@@ -23,7 +24,7 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const SHED_LIMIT = 10000;
 
 /** The five boroughs, padded slightly. Outside this the dataset has nothing to say. */
-export const NYC_BOUNDS: BBox = { west: -74.27, south: 40.47, east: -73.68, north: 40.93 };
+export const NYC_BOUNDS: BBox = CITIES.nyc.bounds;
 
 /** Requests snap outward to this grid (~1.1 km) so nearby routes share one fetch. */
 const SNAP_DEG = 0.01;

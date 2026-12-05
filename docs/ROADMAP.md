@@ -566,6 +566,12 @@ gates are green — `docs/tracks/README.md`'s definition of done applies to all 
 - Gate notes, verified 2026-10-02 against the briefs: **G2 is done** and **A6 is landed** with one
   acceptance criterion unmet, so Wave 2 may start. Tick those two in their own tracks' PRs.
 
+**Hong Kong — Tracks K and T** *(owner-directed 2026-12-04; runs beside every wave above)*
+*A second city on the existing contracts. Research: `docs/research/hong-kong-parity-2026-12-04.md`,
+`docs/research/hong-kong-transit-timetables-2026-12-04.md`.*
+- Track K (shade): [ ] **K0** city registry · [ ] **K1** LandsD buildings *(pre-trip)* · [ ] **K2** covered walkways · [ ] **K3** raised casters · [ ] **K4** terrain horizon · [ ] **K5** HK navigation-prep region · [ ] **K6** pedestrian-network graph · [ ] **K7** small HK items
+- Track T (transit): [ ] **T0** city-aware loading *(pre-trip)* · [ ] **T1a** MTR producer *(pre-trip)* · [ ] **T1b** rail-family routing · [ ] **T1c** holidays · [ ] **T2a** live MTR waits · [ ] **T2b** line status · [ ] **T3a** buses + GMB · [ ] **T3b** live bus waits · [ ] **T4** tram/ferry/Peak Tram
+
 **Conditional** — not on a wave, but required the moment a precondition is met:
 - [ ] **C10** untrusted content and tool authority — **required before any tool returns
   third-party prose.** Today the surface is narrow (a truncated OSM place name; Foursquare is

@@ -1,17 +1,19 @@
 /**
  * Publish a verified generation to R2 (S3-compatible) under
- * transit/nyc/<generation>/. Dry-run by default; --execute uploads the 9
+ * transit/<region>/<generation>/, the region read from the generation id.
+ * Dry-run by default; --execute uploads the 9
  * objects (7 shards + manifest + current.json pointer) with immutable caching on shards and a
  * short cache on the manifest, then reports the public URLs.
  *
  * Env: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
- * R2_TRANSIT_BUCKET, R2_TRANSIT_PREFIX (default transit/nyc),
+ * R2_TRANSIT_BUCKET, R2_TRANSIT_PREFIX (default transit/<region>),
  * R2_PUBLIC_BASE (e.g. https://transit.example.com/nyc) for the report.
  */
 
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { regionOfGeneration } from "./region";
 import { json, requireRoot, sha256 } from "./util";
 
 interface ManifestRef {
@@ -49,7 +51,12 @@ export async function publishPlan(generation: string): Promise<{
   const directory = join(root, "normalized", generation);
   const manifest = await json<ManifestRef>(join(directory, "manifest.json"));
   const objects: PublishObject[] = [];
-  const prefix = process.env.R2_TRANSIT_PREFIX ?? "transit/nyc";
+  const region = regionOfGeneration(generation);
+  const prefix = process.env.R2_TRANSIT_PREFIX ?? `transit/${region}`;
+  // An override may move the city (a staging prefix), never swap it: a
+  // leftover `transit/nyc` would otherwise publish HK over New York's pointer.
+  if (prefix !== region && !prefix.endsWith(`/${region}`))
+    throw new Error(`R2_TRANSIT_PREFIX ${prefix} does not end in /${region}, this generation's region`);
   for (const shard of manifest.shards) {
     const bytes = await readFile(join(directory, shard.key));
     objects.push({
@@ -70,7 +77,7 @@ export async function publishPlan(generation: string): Promise<{
   // generation. Paths are bucket-relative; serving routes are Step 6's job.
   const pointer = {
     version: 1,
-    dataset: "nyc-transit",
+    dataset: `${region}-transit`,
     generation,
     manifestPath: manifestKey,
     manifestSha256: sha256(new Uint8Array(manifestBytes)),

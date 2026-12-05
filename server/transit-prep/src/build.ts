@@ -28,6 +28,7 @@ import { requireRoot, sha256, writeJson } from "./util";
 import { buildFootwayGraph, promoteWalkable, WALK_PARAMS, type WalkedStats } from "./walkability";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { Region } from "./region";
 
 export const SHARD_BUDGET_BYTES = 3_000_000;
 export const TOTAL_BUDGET_BYTES = 15_000_000;
@@ -153,8 +154,9 @@ function encode(value: unknown): Uint8Array {
 }
 
 /**
- * Content-addressed generation id: `nyc-<date>-<hash12>`. The date orders the
- * directories for a human; the hash is what discriminates.
+ * Content-addressed generation id: `<region>-<date>-<hash12>`. The date orders
+ * the directories for a human; the hash is what discriminates; the region names
+ * whose pointer may promote it (`region.ts`).
  *
  * It replaces a 24-character slice of the seven feed_version strings joined
  * together, which discriminated almost nothing. The subway version alone
@@ -170,6 +172,7 @@ export function generationId(
   feeds: FeedVersion[],
   shards: { key: string; sha256: string }[],
   at: Date,
+  region: Region = "nyc",
 ): string {
   // Sorted so neither receipt order nor shard order can move the hash.
   const identity = [
@@ -177,7 +180,7 @@ export function generationId(
     ...shards.map((shard) => `shard\t${shard.key}\t${shard.sha256}`),
   ].sort();
   const digest = sha256(new TextEncoder().encode(identity.join("\n")));
-  return `nyc-${at.toISOString().slice(0, 10)}-${digest.slice(0, 12)}`;
+  return `${region}-${at.toISOString().slice(0, 10)}-${digest.slice(0, 12)}`;
 }
 
 export function todayUtc(): string {

@@ -1,5 +1,7 @@
 /**
- * The published NYC transit contract, and the parsers that refuse anything else.
+ * The published transit contract, and the parsers that refuse anything else.
+ * One contract for every city Umbra publishes transit for (`city/registry.ts`):
+ * the pointer is bound to its city, everything below it is shared.
  *
  * Three hops — pointer → manifest → shard — each bound to the next by a SHA-256
  * digest, exactly as `shadowField/remoteCatalog.ts` binds the shadow generation.
@@ -10,12 +12,14 @@
  * disagree, the published data wins and these move.
  */
 
+import type { CityId } from "../city/registry";
+
 // ─── Pointer ────────────────────────────────────────────────────────────────
 
 /** The small, mutable entry point to an otherwise immutable generation. */
 export interface TransitPointer {
   version: 1;
-  dataset: "nyc-transit";
+  dataset: `${CityId}-transit`;
   generation: string;
   manifestPath: string;
   manifestSha256: string;
@@ -229,7 +233,8 @@ export const MAX_MANIFEST_BYTES = 256_000;
 /** The pipeline's own per-shard budget, enforced again on the way in. */
 export const MAX_SHARD_BYTES = 3_000_000;
 
-const generationPattern = /^nyc-\d{4}-\d{2}-\d{2}-[a-f0-9]{12}$/;
+/** `<city>-<date>-<hash12>`; the city prefix is checked against the city asked for. */
+const generationPattern = /^([a-z]+)-\d{4}-\d{2}-\d{2}-[a-f0-9]{12}$/;
 const sha256Pattern = /^[a-f0-9]{64}$/;
 const shardKeyPattern = /^[a-z0-9-]{1,32}\.json$/;
 /** The producer's own cap per station; the most any NYC station has is 24. */
@@ -255,22 +260,22 @@ function isNonNegativeInt(value: unknown): value is number {
  * `manifestPath` is bound to the generation rather than trusted, so a pointer
  * cannot steer a fetch at an arbitrary key.
  */
-export function parseTransitPointer(value: unknown): TransitPointer {
-  if (!isRecord(value)) throw new Error("invalid NYC transit pointer");
+export function parseTransitPointer(value: unknown, city: CityId = "nyc"): TransitPointer {
+  if (!isRecord(value)) throw new Error(`invalid ${city} transit pointer`);
   const generation = value.generation;
   if (
     value.version !== 1 ||
-    value.dataset !== "nyc-transit" ||
+    value.dataset !== `${city}-transit` ||
     typeof generation !== "string" ||
-    !generationPattern.test(generation) ||
-    value.manifestPath !== `transit/nyc/${generation}/manifest.json` ||
+    generationPattern.exec(generation)?.[1] !== city ||
+    value.manifestPath !== `transit/${city}/${generation}/manifest.json` ||
     typeof value.manifestSha256 !== "string" ||
     !sha256Pattern.test(value.manifestSha256)
   )
-    throw new Error("invalid NYC transit pointer");
+    throw new Error(`invalid ${city} transit pointer`);
   return {
     version: 1,
-    dataset: "nyc-transit",
+    dataset: `${city}-transit`,
     generation,
     manifestPath: value.manifestPath,
     manifestSha256: value.manifestSha256,
@@ -289,7 +294,7 @@ function parseFeedRef(value: unknown): TransitFeedRef {
     typeof value.sha256 !== "string" ||
     !sha256Pattern.test(value.sha256)
   )
-    throw new Error("invalid NYC transit manifest feed");
+    throw new Error("invalid transit manifest feed");
   return {
     id: value.id,
     version: value.version,
@@ -305,9 +310,9 @@ function parseFeedRef(value: unknown): TransitFeedRef {
  * An inverted or out-of-range rectangle throws rather than being ignored: the
  * client skips a download on the strength of this, so a wrong extent would drop
  * transit for real New York routes and look like the feature being off.
- * `west > east` is rejected on the same grounds — the dataset is NYC-only, so
- * an antimeridian-crossing shard means the pipeline is publishing something
- * this contract does not describe.
+ * `west > east` is rejected on the same grounds — no published city crosses
+ * the antimeridian, so a shard that does means the pipeline is publishing
+ * something this contract does not describe.
  *
  * `null` counts as absent, not as malformed: it is what a serializer emits for
  * an optional it has no value for, and it parses today by being ignored.
@@ -328,7 +333,7 @@ function parseBounds(value: unknown): GeoBounds | undefined {
     value.south > value.north ||
     value.west > value.east
   )
-    throw new Error("invalid NYC transit manifest shard");
+    throw new Error("invalid transit manifest shard");
   return { south: value.south, west: value.west, north: value.north, east: value.east };
 }
 
@@ -345,7 +350,7 @@ function parseShardRef(value: unknown): TransitShardRef {
     !isNonNegativeInt(value.edges) ||
     !isNonNegativeInt(value.routes)
   )
-    throw new Error("invalid NYC transit manifest shard");
+    throw new Error("invalid transit manifest shard");
   const ref: TransitShardRef = {
     key: value.key,
     bytes: value.bytes,
@@ -363,8 +368,8 @@ function parseShardRef(value: unknown): TransitShardRef {
 
 /** Parses the manifest and checks it describes the generation we asked for. */
 export function parseTransitManifest(value: unknown, generation: string): TransitManifest {
-  if (!isRecord(value)) throw new Error("invalid NYC transit manifest");
-  if (value.generation !== generation) throw new Error("NYC transit generation mismatch");
+  if (!isRecord(value)) throw new Error("invalid transit manifest");
+  if (value.generation !== generation) throw new Error("transit generation mismatch");
   if (
     typeof value.createdAt !== "string" ||
     !isRecord(value.schedulesAsOf) ||
@@ -376,27 +381,27 @@ export function parseTransitManifest(value: unknown, generation: string): Transi
     !isRecord(value.constants) ||
     !Array.isArray(value.notes)
   )
-    throw new Error("invalid NYC transit manifest");
+    throw new Error("invalid transit manifest");
 
   const budgets = value.budgets;
   if (!isNonNegativeInt(budgets.shardBytes) || !isNonNegativeInt(budgets.totalBytes))
-    throw new Error("invalid NYC transit manifest");
+    throw new Error("invalid transit manifest");
 
   const notes: string[] = [];
   for (const note of value.notes) {
-    if (typeof note !== "string") throw new Error("invalid NYC transit manifest");
+    if (typeof note !== "string") throw new Error("invalid transit manifest");
     notes.push(note);
   }
 
   const constants: Record<string, number> = {};
   for (const [key, entry] of Object.entries(value.constants)) {
-    if (!isFiniteNumber(entry)) throw new Error("invalid NYC transit manifest");
+    if (!isFiniteNumber(entry)) throw new Error("invalid transit manifest");
     constants[key] = entry;
   }
 
   const shards = value.shards.map(parseShardRef);
   const keys = new Set(shards.map((shard) => shard.key));
-  if (keys.size !== shards.length) throw new Error("duplicate NYC transit shard key");
+  if (keys.size !== shards.length) throw new Error("duplicate transit shard key");
 
   const schedulesAsOf: TransitManifest["schedulesAsOf"] = {};
   for (const [id, entry] of Object.entries(value.schedulesAsOf)) {
@@ -406,7 +411,7 @@ export function parseTransitManifest(value: unknown, generation: string): Transi
       typeof entry.startDate !== "string" ||
       typeof entry.endDate !== "string"
     )
-      throw new Error("invalid NYC transit manifest");
+      throw new Error("invalid transit manifest");
     schedulesAsOf[id] = {
       version: entry.version,
       startDate: entry.startDate,
@@ -437,7 +442,7 @@ function parseStop(value: unknown): TransitStop {
     !isFiniteNumber(value.lat) ||
     !isFiniteNumber(value.lon)
   )
-    throw new Error("invalid NYC transit stop");
+    throw new Error("invalid transit stop");
   const stop: TransitStop = {
     id: value.id,
     name: value.name,
@@ -447,7 +452,7 @@ function parseStop(value: unknown): TransitStop {
   // Absent stays absent: a defaulted changeSec would invent a number the
   // agency never published for the 33 stations that price no change.
   if (value.changeSec !== undefined) {
-    if (!isNonNegativeInt(value.changeSec)) throw new Error("invalid NYC transit stop");
+    if (!isNonNegativeInt(value.changeSec)) throw new Error("invalid transit stop");
     stop.changeSec = value.changeSec;
   }
   if (Array.isArray(value.feeds)) stop.feeds = value.feeds.filter((f) => typeof f === "string");
@@ -465,7 +470,7 @@ function parseStop(value: unknown): TransitStop {
 function parseEntrances(value: unknown): TransitEntrance[] | undefined {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value) || value.length > MAX_STATION_ENTRANCES)
-    throw new Error("invalid NYC transit stop");
+    throw new Error("invalid transit stop");
   return value.map((door) => {
     if (
       !isRecord(door) ||
@@ -473,7 +478,7 @@ function parseEntrances(value: unknown): TransitEntrance[] | undefined {
       !isFiniteNumber(door.lon) ||
       (door.exitOnly !== undefined && door.exitOnly !== true)
     )
-      throw new Error("invalid NYC transit stop");
+      throw new Error("invalid transit stop");
     return { lat: door.lat, lon: door.lon, ...(door.exitOnly ? { exitOnly: true as const } : {}) };
   });
 }
@@ -490,17 +495,17 @@ const STRUCTURES = new Set(["underground", "elevated", "open_cut", "embankment",
  */
 function parseStructure(value: unknown): EdgeStructure | undefined {
   if (value === undefined || value === null) return undefined;
-  if (!isRecord(value)) throw new Error("invalid NYC transit edge");
+  if (!isRecord(value)) throw new Error("invalid transit edge");
   const structure: EdgeStructure = {};
   let sum = 0;
   for (const [key, share] of Object.entries(value)) {
-    if (!STRUCTURES.has(key)) throw new Error("invalid NYC transit edge");
+    if (!STRUCTURES.has(key)) throw new Error("invalid transit edge");
     if (!isFiniteNumber(share) || share <= 0 || share > 1)
-      throw new Error("invalid NYC transit edge");
+      throw new Error("invalid transit edge");
     sum += share;
     structure[key as keyof EdgeStructure] = share;
   }
-  if (sum > 1.01) throw new Error("invalid NYC transit edge");
+  if (sum > 1.01) throw new Error("invalid transit edge");
   return Object.keys(structure).length > 0 ? structure : undefined;
 }
 
@@ -517,7 +522,7 @@ function parseStructure(value: unknown): EdgeStructure | undefined {
 function parseGeom(value: unknown): string | undefined {
   if (value === undefined || value === null || value === "") return undefined;
   if (typeof value !== "string" || !/^[?-~]{1,8192}$/.test(value))
-    throw new Error("invalid NYC transit edge");
+    throw new Error("invalid transit edge");
   return value;
 }
 
@@ -533,7 +538,7 @@ function parseEdge(value: unknown): TransitEdge {
     !isFiniteNumber(value.distM) ||
     value.distM < 0
   )
-    throw new Error("invalid NYC transit edge");
+    throw new Error("invalid transit edge");
   const edge: TransitEdge = {
     from: value.from,
     to: value.to,
@@ -562,7 +567,7 @@ function parseRoute(value: unknown): TransitRoute {
     typeof value.color !== "string" ||
     typeof value.textColor !== "string"
   )
-    throw new Error("invalid NYC transit route");
+    throw new Error("invalid transit route");
   return {
     id: value.id,
     shortName: value.shortName,
@@ -586,7 +591,7 @@ function parseHeadway(value: unknown): TransitHeadway {
     !isNonNegativeInt(value.trips) ||
     !isNonNegativeInt(value.services)
   )
-    throw new Error("invalid NYC transit headway");
+    throw new Error("invalid transit headway");
   return {
     route: value.route,
     direction: value.direction,
@@ -606,7 +611,7 @@ function parseTransfer(value: unknown): TransitTransfer {
     !isNonNegativeInt(value.minSec) ||
     (value.kind !== "gtfs" && value.kind !== "spatial" && value.kind !== "walked")
   )
-    throw new Error("invalid NYC transit transfer");
+    throw new Error("invalid transit transfer");
   return { from: value.from, to: value.to, minSec: value.minSec, kind: value.kind };
 }
 
@@ -617,23 +622,23 @@ function parseTransfer(value: unknown): TransitTransfer {
  */
 export function parseTransitShard(value: unknown, ref: TransitShardRef): TransitShard {
   if (!isRecord(value) || typeof value.kind !== "string")
-    throw new Error(`invalid NYC transit shard (${ref.key})`);
+    throw new Error(`invalid transit shard (${ref.key})`);
   if (
     !Array.isArray(value.stops) ||
     !Array.isArray(value.edges) ||
     !Array.isArray(value.routes) ||
     !Array.isArray(value.headways)
   )
-    throw new Error(`invalid NYC transit shard (${ref.key})`);
+    throw new Error(`invalid transit shard (${ref.key})`);
   if (value.transfers !== undefined && !Array.isArray(value.transfers))
-    throw new Error(`invalid NYC transit shard (${ref.key})`);
+    throw new Error(`invalid transit shard (${ref.key})`);
 
   if (
     value.stops.length !== ref.stops ||
     value.edges.length !== ref.edges ||
     value.routes.length !== ref.routes
   )
-    throw new Error(`NYC transit shard count mismatch (${ref.key})`);
+    throw new Error(`transit shard count mismatch (${ref.key})`);
 
   return {
     kind: value.kind,

@@ -227,13 +227,15 @@ shade claim sampled along the ride.
 ## Publish env
 
 `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-`R2_TRANSIT_BUCKET`, optional `R2_TRANSIT_PREFIX` (default `transit/nyc`),
+`R2_TRANSIT_BUCKET`, optional `R2_TRANSIT_PREFIX` (default `transit/<region>`; an override must
+end in `/<region>`, so a leftover value cannot publish one city over another),
 `R2_PUBLIC_BASE` (report only). Keys: `<prefix>/<gen>/{shards,manifest.json}`
 plus the stable `<prefix>/current.json` pointer
-(`{version, dataset: "nyc-transit", generation, manifestPath, manifestSha256}` —
+(`{version, dataset: "<region>-transit", generation, manifestPath, manifestSha256}` —
 bucket-relative paths; serving routes are Step 6's job). Previous generations
 stay put for rollback; the client reads the pointer, never a hardcoded
-generation. A generation id is `nyc-<date>-<hash12>`, where the hash covers
+generation. A generation id is `<region>-<date>-<hash12>` (`nyc` today, `hk` per
+`docs/tracks/TRACK_T.md`; publish reads the region from it). The hash covers
 every feed's identity *and* every shard's bytes — so identical inputs rebuild
 to the same id, and any change to either the upstream picks or this pipeline
 earns a new one. That is what makes the shards safe to serve `immutable`.
