@@ -19,15 +19,47 @@ import { signaturesExecute } from "./signatures";
 import { validate } from "./validate";
 import { verifyGeneration } from "./verify";
 import { writeEvidence } from "./evidence";
+import { acquireHkBuildings, normalizeHkBuildingsExecute } from "./sources/buildings/hk-landsd";
+import { hkTilesExecute, publishHkTilesExecute, publishHkTilesPlan } from "./hk-tiles";
 import type { GridZoom } from "./boundary";
 
 const usage =
-  "usage: navigation-prep <plan|fixture|acquire [--plan|--execute]|validate|normalize [--plan|--only streets|buildings]|build [--dry-run] [--grid z13|z14]|shade [--plan|--execute] [--grid z13|z14] [--concurrency N] [--cells a,b]|signatures|profiles|verify [generation]|publish [generation] [--execute|--rollback]>";
+  "usage: navigation-prep <plan|fixture|acquire [--plan|--execute]|validate|normalize [--plan|--only streets|buildings]|build [--dry-run] [--grid z13|z14]|shade [--plan|--execute] [--grid z13|z14] [--concurrency N] [--cells a,b]|signatures|profiles|verify [generation]|publish [generation] [--execute|--rollback]> [--region nyc|hk]; region hk: acquire|normalize|tiles|publish [generation] [--execute]";
 
 async function main(): Promise<void> {
   const command = process.argv[2];
   const flags = process.argv.slice(3);
   const has = (flag: string) => flags.includes(flag);
+  const region = has("--region") ? flags[flags.indexOf("--region") + 1] : "nyc";
+  if (region !== "nyc" && region !== "hk") throw new Error("--region requires nyc|hk");
+
+  // Region hk (Track K, K1): LandsD buildings → vector tiles. Its own raw/,
+  // work/ and normalized/ subtrees, so nothing here touches the NYC pipeline.
+  if (region === "hk") {
+    const only = has("--only") ? flags[flags.indexOf("--only") + 1] : "buildings";
+    if (only !== "buildings") throw new Error("region hk supports only --only buildings");
+    if (command === "acquire" && has("--execute")) {
+      await writeEvidence("acquire-hk", await acquireHkBuildings());
+      return;
+    }
+    if (command === "normalize") {
+      await writeEvidence("normalize-hk", await normalizeHkBuildingsExecute());
+      return;
+    }
+    if (command === "tiles") {
+      await writeEvidence("tiles-hk", await hkTilesExecute());
+      return;
+    }
+    if (command === "publish") {
+      const generation = flags.find((flag) => !flag.startsWith("--") && flag !== region);
+      await writeEvidence(
+        "publish-hk",
+        has("--execute") ? await publishHkTilesExecute(generation) : await publishHkTilesPlan(generation),
+      );
+      return;
+    }
+    throw new Error("region hk supports acquire --execute, normalize, tiles and publish [--execute]");
+  }
 
   if (command === "plan" || (command === "plan" && has("--plan"))) {
     process.stdout.write(`${JSON.stringify(navigationAcquisitionPlan(), null, 2)}\n`);

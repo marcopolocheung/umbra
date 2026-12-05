@@ -88,6 +88,19 @@ describe("createTilePrismProvider", () => {
     });
   });
 
+  it("queries LandsD's hk_buildings when the map carries it and is centred in Hong Kong (K1)", () => {
+    const { map, querySourceFeatures } = fakeMap();
+    const hkMap: TileMapLike = {
+      ...map,
+      getCenter: () => ({ lng: 114.1597, lat: 22.2809 }),
+      getSource: (id: string) => (id === "hk_buildings" ? {} : undefined),
+    };
+    createTilePrismProvider(() => hkMap).prismsFor(inView);
+
+    expect(querySourceFeatures).toHaveBeenCalledWith("hk_buildings", { sourceLayer: "building" });
+    expect(querySourceFeatures).not.toHaveBeenCalledWith("maptiler_planet", expect.anything());
+  });
+
   it("declines a bbox outside the current view rather than reporting no buildings", () => {
     const { map } = fakeMap({ bounds: bboxAroundPoint(LNG, LAT, 100) });
 

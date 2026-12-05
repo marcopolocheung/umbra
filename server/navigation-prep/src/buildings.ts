@@ -96,7 +96,7 @@ function parsePage(text: string): RawPage {
   return JSON.parse(text) as RawPage;
 }
 
-function dedupeAndClose(points: Array<[number, number]>): Array<[number, number]> {
+export function dedupeAndClose(points: Array<[number, number]>): Array<[number, number]> {
   const clean: Array<[number, number]> = [];
   for (const point of points) {
     const last = clean[clean.length - 1];
@@ -113,7 +113,7 @@ function dedupeAndClose(points: Array<[number, number]>): Array<[number, number]
   return clean;
 }
 
-function ringArea(ring: Array<[number, number]>): number {
+export function ringArea(ring: Array<[number, number]>): number {
   // Shoelace in local plane: degrees² times the square metres per degree at
   // the ring's own latitude, so the threshold below is a real floor area.
   let sy = 0;

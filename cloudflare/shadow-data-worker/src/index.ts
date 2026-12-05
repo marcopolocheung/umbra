@@ -32,15 +32,34 @@ const navigationAsset = new RegExp(
   `^navigation\\/nyc\\/(?:current\\.json|${navigationGenerationPattern}\\/(?:manifest\\.json|notices\\.json|${navigationShardKey}))$`,
 );
 
+// ─── HK building tiles (Track K, K1) ──────────────────────────────────────
+//
+// LandsD footprints as MapLibre vector tiles, in the navigation bucket:
+// tiles/hk-buildings/current.json → <gen>/manifest.json (+ tiles.json, the
+// per-tile digest index) → <gen>/{z}/{x}/{y}.pbf for z13–16 only. Tiles are
+// stored uncompressed, so they are served with no Content-Encoding.
+const hkBuildingsPointerKey = "tiles/hk-buildings/current.json";
+const hkBuildingsAsset =
+  /^tiles\/hk-buildings\/hk-bld-[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-f0-9]{12}\/(?:manifest\.json|tiles\.json|1[3-6]\/[0-9]{1,6}\/[0-9]{1,6}\.pbf)$/;
+
 /** Mutable pointers are short-cached; every generation object is not. */
 function cacheControlFor(key: string): string {
-  if (key === currentPointer || key === navigationPointerKey) return "public, max-age=60";
+  if (key === currentPointer || key === navigationPointerKey || key === hkBuildingsPointerKey)
+    return "public, max-age=60";
   return "public, max-age=31536000, immutable";
 }
 
 /** Navigation keys resolve against their own bucket, shadow keys against SHADOW_TILES. */
 function bucketFor(key: string, env: Env): R2Bucket {
-  return key.startsWith("navigation/nyc/") ? env.NAVIGATION_DATA : env.SHADOW_TILES;
+  return key.startsWith("navigation/nyc/") || key.startsWith("tiles/hk-buildings/")
+    ? env.NAVIGATION_DATA
+    : env.SHADOW_TILES;
+}
+
+function contentTypeFor(key: string): string {
+  if (key.endsWith(".json")) return "application/json";
+  if (key.endsWith(".pbf")) return "application/x-protobuf";
+  return "application/octet-stream";
 }
 
 function cors(request: Request, env: Env): Headers {
@@ -73,6 +92,7 @@ export function requestedKey(url: URL): string | undefined {
   const path = url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname;
   if (path === navigationPointerKey) return path;
   if (navigationAsset.test(path)) return path;
+  if (path === hkBuildingsPointerKey || hkBuildingsAsset.test(path)) return path;
   return undefined;
 }
 
@@ -143,7 +163,7 @@ export default {
     if (request.method === "HEAD") {
       const meta = await bucket.head(key);
       if (!meta) return new Response("Not found", { status: 404, headers: new Headers({ ...Object.fromEntries(headers), "Cache-Control": "no-store" }) });
-      headers.set("Content-Type", key.endsWith(".json") ? "application/json" : "application/octet-stream");
+      headers.set("Content-Type", contentTypeFor(key));
       headers.set("ETag", meta.httpEtag);
       headers.set("Cache-Control", cacheControlFor(key));
       return new Response(null, { headers });
@@ -155,7 +175,7 @@ export default {
     // Do not cache a miss: R2 can become immediately consistent after an
     // upload, while an intermediary-cached 404 would hide the new object.
     if (!object) return new Response("Not found", { status: 404, headers: new Headers({ ...Object.fromEntries(headers), "Cache-Control": "no-store" }) });
-    headers.set("Content-Type", key.endsWith(".json") ? "application/json" : "application/octet-stream");
+    headers.set("Content-Type", contentTypeFor(key));
     headers.set("ETag", object.httpEtag);
     headers.set("Accept-Ranges", "bytes");
     headers.set("Cache-Control", cacheControlFor(key));

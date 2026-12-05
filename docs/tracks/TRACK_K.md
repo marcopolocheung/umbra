@@ -31,11 +31,31 @@ place Umbra models terrain and permanent overhead cover.
 
 ## Current state
 
-- **Active checkpoint:** none started. **K0 is delivered by Track T's T0 PR**
-  (`app/lib/city/registry.ts`, exactly the API in K0 below, plus `NYC_BOUNDS` re-exported
-  from it). Once that merges, begin at **K1**.
-- **Done:** research, 2026-12-04.
-- **Open PRs:** none.
+- **Active checkpoint:** K1 (LandsD buildings), PR open on `feat/k1-landsd-buildings`.
+- **Done:** research, 2026-12-04. **K0**, delivered by Track T's T0 (#407, merged):
+  `app/lib/city/registry.ts`, the API in K0 below.
+- **Open PRs:** K1.
+- **K1 as built (2026-12-04), where it differs from the plan below:**
+  - Generation `hk-bld-2026-11-19-89b60a951527` was built locally and dry-run published
+    only; the owner promotes. 342,063 features → 297,393 buildings (source 230,219 ·
+    fallback 67,174 · unknown 0) + 44,667 open-sided + 3 rejected rings. Max height
+    460.6 m. 4,137 tiles (z13 107 · z14 334 · z15 983 · z16 2,713), 55.1 MB, largest
+    439 KB.
+  - **Ring rejection:** NYC's `segmentsIntersect` (1e-12 deg² collinearity) misreads
+    centimetre LandsD edges as crossings and would drop 11,738 valid footprints. HK
+    rejects only proper crossings (3 rings). NYC is untouched; whether it over-rejects
+    too is filed as an issue.
+  - **z13** uses simplification tolerance 6 (the default 3 put four tiles at up to 780 KB).
+  - **Manifest split:** `manifest.json` is small and pins `tiles.json` (the per-tile
+    SHA-256 index) by digest, so the browser verifies a few KB, not 600 KB.
+  - **No `fill-extrusion` work:** MapView has none. `LocalShadowAdapter` draws the 3D
+    buildings from the same prisms it shadows, so the 3D view and the shadows agree
+    already.
+  - The descriptor is derived from the map (`activeBuildingSource(map)`: the
+    `hk_buildings` source exists and the centre is in HK), so `useRouting` and
+    `useSketch` needed no change.
+  - Not done (the Optimal list): `shadow_truth.py` on a Central frame, region-aware
+    `QUERY_PAD_M` (the manifest carries `maxHeightM` for it).
 - **Decisions made (owner, 2026-12-04):**
   - Order: K0 registry → **K1 LandsD buildings (the tower fix)** → K2 covered walkways →
     K3 other raised casters → K4 terrain horizon → K5 the HK navigation-prep region (shade
@@ -47,6 +67,10 @@ place Umbra models terrain and permanent overhead cover.
   - Scaffolding is out of scope: HK has no open permit feed like NYC DOB NOW.
 - **Blocked on:** nothing. K4 needs the terrain GeoTIFF downloaded once **by hand in a
   browser** (see Ground truth §C).
+- **Next action:** K2 (covered walkways), branched from `main`.
+- **Last verified:** 2026-12-04 on `feat/k1-landsd-buildings`: 3,096 tests / 193 files,
+  navigation-prep 56 tests, e2e 17 passed + 1 pre-existing flake (`directionsDecor` rail;
+  fails on main too).
 
 ---
 
@@ -261,8 +285,9 @@ place Umbra models terrain and permanent overhead cover.
 - Not on PATH in the research shell: `docker`, `gdalinfo`, `tippecanoe`. Available: `geotiff`
   (already an app dependency), and `~/miniconda3/bin/python` with NumPy/SciPy (navigation-prep
   `tools/` already uses it).
-- Vector tiles are built in Node with **`geojson-vt` + `vt-pbf`** (devDependencies of
-  navigation-prep). They are deterministic and need no native tools. `conda install -c
+- Vector tiles are built in Node with **`@maplibre/geojson-vt` + `@maplibre/vt-pbf`**
+  (dependencies of navigation-prep since K1; they were only transitive via `maplibre-gl`
+  before). They are deterministic and need no native tools. `conda install -c
   conda-forge tippecanoe gdal` is acceptable if the session prefers it; say so in the PR.
 - Geofabrik **does** have HK: `https://download.geofabrik.de/asia/china/hong-kong-latest.osm.pbf`
   (38.0 MB, updated 2026-12-04). Pin a dated copy for K5 as NYC does.

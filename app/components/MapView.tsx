@@ -14,6 +14,7 @@ import type { IShadowLayer } from "../lib/shadow/IShadowLayer";
 import { attachCanopyLayer, type CanopyLayerHandle } from "../lib/canopyRaster/canopyLayer";
 import { createCanopyViewportReader } from "../lib/canopyRaster/viewportCanopy";
 import { attachShedLayer, type ShedLayerHandle } from "../lib/sheds/shedLayer";
+import { attachHkBuildings, type HkBuildingsHandle } from "../lib/city/hkBuildingsLayer";
 import {
   attachStreetTypeLayer,
   type StreetTypeLayerHandle,
@@ -374,6 +375,7 @@ export default function MapView({
   const [debugCacheSource, setDebugCacheSource] = useState<string>();
   const canopyRef = useRef<CanopyLayerHandle | null>(null);
   const shedRef = useRef<ShedLayerHandle | null>(null);
+  const hkBuildingsRef = useRef<HkBuildingsHandle | null>(null);
   // Read at map load, like `accumulationOnRef`: the props may have changed since mount.
   const shedRingsRef = useRef(shedRings);
   const showShedsRef = useRef(showSheds);
@@ -808,6 +810,13 @@ export default function MapView({
         });
         shedRef.current.setRings(shedRingsRef.current ?? []);
 
+        // Hong Kong: LandsD footprints with real heights in place of MapTiler's
+        // (Track K, K1). Draws nothing; it only switches where the renderer reads.
+        hkBuildingsRef.current = attachHkBuildings(map, {
+          belowLayerId: maybeCustom.id,
+          onSource: (source) => shadowRef.current?.setBuildingSource?.(source),
+        });
+
         // Street shade types along the last walk (#321). Same placement as the sheds.
         streetTypeRef.current = attachStreetTypeLayer(map, {
           belowLayerId: maybeCustom.id,
@@ -872,6 +881,8 @@ export default function MapView({
       canopyRef.current = null;
       shedRef.current?.remove();
       shedRef.current = null;
+      hkBuildingsRef.current?.remove();
+      hkBuildingsRef.current = null;
       streetTypeRef.current?.remove();
       streetTypeRef.current = null;
       reachRef.current?.remove();
