@@ -160,16 +160,19 @@ export interface RouteLegSummary {
   detail: string;
 }
 
-/** Old saved routes have one transit leg but no boarding breakdown. */
 /**
  * The rail card's label, from the modes the chosen path actually rode.
  *
- * Heavy rail is "MTR" in Hong Kong and "Subway" everywhere else, so New York
- * reads exactly as before; Light Rail and Monorail are named when ridden. The
- * order is fixed (heavy rail first) rather than ride order, so the same pair of
- * modes always reads the same way.
+ * New York always reads "Via Subway", as before. Its feed publishes the Staten
+ * Island Railway as route_type 2, which maps to `light_rail`, and the rail
+ * family now searches it — but SIR is on MTA's subway map, and "Via Light
+ * Rail" would name something New York does not have. Hong Kong's heavy rail is
+ * "MTR"; elsewhere it is "Subway". Light Rail and Monorail are named when
+ * ridden, in a fixed order (heavy rail first) so the same pair of modes always
+ * reads the same way.
  */
 export function railCardLabel(modes: TrainMode[], city: CityId | null): string {
+  if (city === "nyc") return "Via Subway";
   const names: Partial<Record<TrainMode, string>> = {
     subway: city === "hk" ? "MTR" : "Subway",
     light_rail: "Light Rail",
@@ -180,6 +183,7 @@ export function railCardLabel(modes: TrainMode[], city: CityId | null): string {
   return `Via ${parts.length > 0 ? parts.join(" + ") : "Subway"}`;
 }
 
+/** Old saved routes have one transit leg but no boarding breakdown. */
 export function transitRides(leg: RouteLeg): TrainRide[] {
   if (leg.rides?.length) return leg.rides;
   const board = leg.stops?.[0] ?? "";

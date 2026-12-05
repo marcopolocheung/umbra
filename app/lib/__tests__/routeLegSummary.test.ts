@@ -280,9 +280,11 @@ describe("routeLegSummary after sunset", () => {
 });
 
 describe("the rail card's label names what was ridden", () => {
-  it("keeps New York's subway as it was", () => {
+  it("keeps New York's subway as it was, Staten Island Railway included", () => {
     expect(railCardLabel(["subway"], "nyc")).toBe("Via Subway");
     expect(railCardLabel(["subway", "subway"], "nyc")).toBe("Via Subway");
+    // MTA publishes SIR as route_type 2, which the client reads as light_rail.
+    expect(railCardLabel(["light_rail"], "nyc")).toBe("Via Subway");
   });
 
   it("calls Hong Kong's heavy rail the MTR, and names Light Rail when it is ridden", () => {

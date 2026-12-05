@@ -37,7 +37,7 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
     exists, but nothing builds HK until T1a's builder does.
   - Producer tests run with `node --import tsx --test test/*.test.ts` where the `tsx` CLI's
     IPC socket is sandboxed.
-- **Open PRs:** #413 (T1a); T1b (branch above). T1b: the "subway" search is the rail family (`RAIL_FAMILY`, `modeMatches` in `trainGraph.ts`), the unmeasured exposure fallback prices each hop by its own mode (`modeExposure`), and the card reads "Via MTR", "Via MTR + Light Rail", "Via Light Rail" in HK (`railCardLabel`, city from the registry), "Via Subway" in NYC. Its optimal real-data fixture (Tuen Mun LR → Central) waits for #413.
+- **Open PRs:** #413 (T1a); T1b (branch above). T1b: the "subway" search is the rail family (`RAIL_FAMILY`, `modeMatches` in `trainGraph.ts`), the unmeasured exposure fallback prices each hop by its own mode (`modeExposure`), and the card reads "Via MTR", "Via MTR + Light Rail", "Via Light Rail" in HK (`railCardLabel`, city from the registry), "Via Subway" in NYC. Correction to the brief: NYC's subway feed publishes the Staten Island Railway as route_type 2 (`light_rail` on the client), so SIR, never searched before, is now routable in NYC; its card still reads "Via Subway". A mixed ride's unmeasured exposure is one time-weighted figure for the transit leg, not one per ride (#414). Its optimal real-data fixture (Tuen Mun LR → Central) waits for #413.
 - **Decisions made (owner, 2026-12-04):**
   - Build order: MTR → live MTR → bus + minibus → tram/ferry/Peak Tram.
   - Averaged run times are acceptable. Live data matters for **waits, delays, short-turns
