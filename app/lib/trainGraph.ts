@@ -401,6 +401,38 @@ export function railExposure(
   };
 }
 
+/**
+ * The per-mode fallback exposure over a ride, weighted by **time**, each hop
+ * at its own line's `TRAIN_SUN_EXPOSURE`. `null` when nothing was ridden.
+ *
+ * The fallback used to be the first line's constant for the whole ride, which
+ * prices a Light Rail leg (windowed, at grade) as underground once a trip
+ * changes onto the MTR. A ride on one mode returns that mode's constant
+ * exactly, not a weighted average of it.
+ */
+export function modeExposure(graph: TrainGraph, segments: TrainSegment[]): number | null {
+  const secByMode = new Map<TrainMode, number>();
+  for (const segment of segments) {
+    if (segment.type !== "train") continue;
+    const mode = graph.lineModes.get(segment.line);
+    const edge = graph.adj
+      .get(segment.from.id)
+      ?.find((candidate) => candidate.to === segment.to.id && candidate.line === segment.line);
+    if (!mode || !edge) continue;
+    secByMode.set(mode, (secByMode.get(mode) ?? 0) + edge.weightSec);
+  }
+  const entries = [...secByMode];
+  if (entries.length === 0) return null;
+  if (entries.length === 1) return TRAIN_SUN_EXPOSURE[(entries[0] as [TrainMode, number])[0]];
+  let weighted = 0;
+  let total = 0;
+  for (const [mode, sec] of entries) {
+    weighted += TRAIN_SUN_EXPOSURE[mode] * sec;
+    total += sec;
+  }
+  return total > 0 ? weighted / total : null;
+}
+
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 /**
@@ -1090,9 +1122,10 @@ export function trainDijkstra(
         (arrivedOn === ARRIVED_ON_FOOT || arrivedOn === ARRIVED_BY_WALK)
       )
         continue;
-      // Only the searched mode may be ridden; changes on foot or by transfer
-      // stay, because they carry no line of their own.
-      if (mode && edge.type === "rail" && graph.lineModes.get(edge.line ?? "") !== mode)
+      // Only the searched mode may be ridden (the rail family, for "subway");
+      // changes on foot or by transfer stay, because they carry no line of
+      // their own.
+      if (mode && edge.type === "rail" && !modeMatches(graph.lineModes.get(edge.line ?? ""), mode))
         continue;
       const boarding = boardingCost(graph, id, arrivedOn, edge, opts);
       if (boarding === null) continue;
@@ -1228,7 +1261,21 @@ export function trainDijkstra(
 // ─── Nearest station lookup ─────────────────────────────────────────────────
 
 /**
- * Whether any line calling at this station runs the given mode.
+ * The modes a "subway" search rides. Hong Kong's Light Rail is published as
+ * `light_rail`, and an exact match on `"subway"` meant it was never searched:
+ * no Light Rail card, and no MTR + Light Rail trip (Tin Shui Wai → Central)
+ * could be formed. A bus search stays exact.
+ */
+export const RAIL_FAMILY: ReadonlySet<TrainMode> = new Set<TrainMode>(["subway", "light_rail", "monorail"]);
+
+/** Whether a line of `lineMode` may be ridden in a search for `wanted`. */
+export function modeMatches(lineMode: TrainMode | undefined, wanted: TrainMode): boolean {
+  if (lineMode === undefined) return false;
+  return wanted === "subway" ? RAIL_FAMILY.has(lineMode) : lineMode === wanted;
+}
+
+/**
+ * Whether any line calling at this station is ridden in a search for `mode`.
  *
  * A station carries line refs, not a mode; the graph's `lineModes` is what
  * turns one into the other.
@@ -1238,7 +1285,7 @@ export function stationServesMode(
   station: TrainStation,
   mode: TrainMode,
 ): boolean {
-  return station.lines.some((line) => graph.lineModes.get(line) === mode);
+  return station.lines.some((line) => modeMatches(graph.lineModes.get(line), mode));
 }
 
 export function nearestStations(

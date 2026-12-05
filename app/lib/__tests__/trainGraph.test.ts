@@ -14,8 +14,10 @@ import {
   trainDijkstra,
   MAX_TRANSIT_BOARDINGS,
   coveredHourKey,
+  modeExposure,
   railExposure,
   RAIL_VEHICLE_EXPOSURE,
+  TRAIN_SUN_EXPOSURE,
   type TrainDayType,
   type TrainEdgeStructure,
   type TrainGraph,
@@ -1033,5 +1035,75 @@ describe("stationConnectors", () => {
 
   it("draws nothing when there is no ride to link to", () => {
     expect(stationConnectors([BOARD_DOOR, EXIT_DOOR], ride())).toEqual([]);
+  });
+});
+
+/**
+ * T1b: the "subway" search is the rail family. Hong Kong's Light Rail is
+ * published as `light_rail`, and an exact mode match meant it was never
+ * searched, so a Tin Shui Wai → Central trip could not use it at all.
+ */
+describe("rail family: the subway search rides Light Rail too", () => {
+  const near = (lat: number): [number, number] => [-74.0, lat + 0.0005];
+  /** One line P → M → Z and back (a route needs three stations to be offered). */
+  const line3 = (line: string, sec: number) => [
+    { from: "P", to: "M", line, sec },
+    { from: "M", to: "Z", line, sec },
+    { from: "Z", to: "M", line, sec, direction: 1 },
+    { from: "M", to: "P", line, sec, direction: 1 },
+  ];
+  const pmz = () => [toyStation("P", 40.7), toyStation("M", 40.71), toyStation("Z", 40.72)];
+
+  it("finds a Light Rail-only route in the subway search", () => {
+    const graph = toyGraph(pmz(), line3("505", 300), undefined, { "505": "light_rail" });
+    const best = findBestTrainRoute(near(40.7), near(40.72), graph, 1500, 5, {}, "subway");
+    expect(best?.path.lines).toEqual(["505"]);
+  });
+
+  it("joins Light Rail to heavy rail in one trip, and prices each leg by its own mode", () => {
+    // Light Rail P→M (300 s), then the MTR M→Z (300 s); no measured structure.
+    const graph = toyGraph(
+      [toyStation("P", 40.7), toyStation("M", 40.71), toyStation("Z", 40.72)],
+      [
+        { from: "P", to: "M", line: "751", sec: 300 },
+        { from: "M", to: "Z", line: "TML", sec: 300 },
+        { from: "Z", to: "M", line: "TML", sec: 300, direction: 1 },
+      ],
+      undefined,
+      { "751": "light_rail", TML: "subway" },
+    );
+    const best = findBestTrainRoute(near(40.7), near(40.72), graph, 1500, 5, {}, "subway");
+    expect(best?.path.lines).toEqual(["751", "TML"]);
+    expect(best?.path.exposure).toBeUndefined();
+    // Half the riding at light_rail's 0.25, half at subway's 0.0.
+    expect(modeExposure(graph, best!.path.segments)).toBeCloseTo(
+      (TRAIN_SUN_EXPOSURE.light_rail + TRAIN_SUN_EXPOSURE.subway) / 2,
+    );
+  });
+
+  it("keeps the bus search exact, and keeps buses out of the rail search", () => {
+    // The bus is quicker, so only the mode filter keeps it off the rail card.
+    const graph = toyGraph(pmz(), [...line3("505", 300), ...line3("B1", 240)], undefined, {
+      "505": "light_rail",
+      B1: "bus",
+    });
+    expect(findBestTrainRoute(near(40.7), near(40.72), graph, 1500, 5, {}, "bus")?.path.lines).toEqual(["B1"]);
+    expect(findBestTrainRoute(near(40.7), near(40.72), graph, 1500, 5, {}, "subway")?.path.lines).toEqual(["505"]);
+  });
+
+  it("returns a single mode's constant exactly, so an all-subway ride is unchanged", () => {
+    const graph = toyGraph(
+      [toyStation("P", 40.7), toyStation("M", 40.71), toyStation("Z", 40.72)],
+      [
+        { from: "P", to: "M", line: "A", sec: 137 },
+        { from: "M", to: "Z", line: "C", sec: 211 },
+        { from: "Z", to: "M", line: "C", sec: 211, direction: 1 },
+      ],
+      undefined,
+      { A: "monorail", C: "monorail" },
+    );
+    const best = findBestTrainRoute(near(40.7), near(40.72), graph, 1500, 5, {}, "subway");
+    expect(modeExposure(graph, best!.path.segments)).toBe(TRAIN_SUN_EXPOSURE.monorail);
+    expect(modeExposure(graph, [])).toBeNull();
   });
 });

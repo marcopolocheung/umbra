@@ -23,7 +23,7 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
 
 ## Current state
 
-- **Active checkpoint:** T1a in review (#413, branch `feat/t1a-hk-mtr-producer`). Next: **T1b**.
+- **Active checkpoint:** T1b in review (branch `feat/t1b-rail-family`). T1a merged as #413. Next: **T1c**.
 - **Done:** research (the two docs above), 2026-12-04. **T0 merged as #407**, 2026-12-04:
   - `app/lib/city/registry.ts` (`CityId`, `CITIES {bounds, zone}`, `cityFor`, `cityAt`).
     The per-city transit prefix is derived (`transit/<city>`) rather than stored.
@@ -46,7 +46,8 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
   - Producer tests run with `node --import tsx --test test/*.test.ts` where the `tsx` CLI's
     IPC socket is sandboxed. In a sandbox whose network is a proxy, Node's `fetch` needs
     `NODE_USE_ENV_PROXY=1` for `acquire`/`osm`.
-- **Open PRs:** #413 (T1a). Issues: #408 (promotion blocker), #409–#412.
+- **Open PRs:** T1b (branch above). T1a merged as #413. Issues: #408 (promotion blocker), #409–#412.
+- **T1b:** the "subway" search is the rail family (`RAIL_FAMILY`, `modeMatches` in `trainGraph.ts`), the unmeasured exposure fallback prices each hop by its own mode (`modeExposure`), and the card reads "Via MTR", "Via MTR + Light Rail", "Via Light Rail" in HK (`railCardLabel`, city from the registry), "Via Subway" in NYC. Its optimal real-data fixture (Tuen Mun LR → Central) waits for #413.
 - **Corrections T1a made to this brief** (the code and the pages win):
   - The frequency table's `(For 07:00-10:15 only)` sits in the **Saturday** cells of NOP–TKO and
     NOP–LHP; their weekday peak cells carry no window.
