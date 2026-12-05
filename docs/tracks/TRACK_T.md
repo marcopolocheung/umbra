@@ -47,7 +47,7 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
     IPC socket is sandboxed. In a sandbox whose network is a proxy, Node's `fetch` needs
     `NODE_USE_ENV_PROXY=1` for `acquire`/`osm`.
 - **Open PRs:** T1b (branch above). T1a merged as #413. Issues: #408 (promotion blocker), #409–#412.
-- **T1b:** the "subway" search is the rail family (`RAIL_FAMILY`, `modeMatches` in `trainGraph.ts`), the unmeasured exposure fallback prices each hop by its own mode (`modeExposure`), and the card reads "Via MTR", "Via MTR + Light Rail", "Via Light Rail" in HK (`railCardLabel`, city from the registry), "Via Subway" in NYC. Its optimal real-data fixture (Tuen Mun LR → Central) waits for #413.
+- **T1b:** the "subway" search is the rail family (`RAIL_FAMILY`, `modeMatches` in `trainGraph.ts`), the unmeasured exposure fallback prices each hop by its own mode (`modeExposure`), and the card reads "Via MTR", "Via MTR + Light Rail", "Via Light Rail" in HK (`railCardLabel`, city from the registry), "Via Subway" in NYC. Correction to the brief: NYC's subway feed publishes the Staten Island Railway as route_type 2 (`light_rail` on the client), so SIR, never searched before, is now routable in NYC; its card still reads "Via Subway". A mixed ride's unmeasured exposure is one time-weighted figure for the transit leg, not one per ride (#414). Its optimal real-data fixture (Tuen Mun LR → Central) waits for #413.
 - **Corrections T1a made to this brief** (the code and the pages win):
   - The frequency table's `(For 07:00-10:15 only)` sits in the **Saturday** cells of NOP–TKO and
     NOP–LHP; their weekday peak cells carry no window.
