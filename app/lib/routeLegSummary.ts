@@ -1,5 +1,6 @@
+import type { CityId } from "./city/registry";
 import type { RouteLeg } from "./routing";
-import type { TrainRide } from "./trainGraph";
+import type { TrainMode, TrainRide } from "./trainGraph";
 import type { TransitWaitExposure } from "./transitWaitExposure";
 import { getTravelModePolicy } from "./travelMode";
 import type { TravelModeId } from "./travelMode";
@@ -157,6 +158,29 @@ export function transitWaitLabel(
 export interface RouteLegSummary {
   title: string;
   detail: string;
+}
+
+/**
+ * The rail card's label, from the modes the chosen path actually rode.
+ *
+ * New York always reads "Via Subway", as before. Its feed publishes the Staten
+ * Island Railway as route_type 2, which maps to `light_rail`, and the rail
+ * family now searches it — but SIR is on MTA's subway map, and "Via Light
+ * Rail" would name something New York does not have. Hong Kong's heavy rail is
+ * "MTR"; elsewhere it is "Subway". Light Rail and Monorail are named when
+ * ridden, in a fixed order (heavy rail first) so the same pair of modes always
+ * reads the same way.
+ */
+export function railCardLabel(modes: TrainMode[], city: CityId | null): string {
+  if (city === "nyc") return "Via Subway";
+  const names: Partial<Record<TrainMode, string>> = {
+    subway: city === "hk" ? "MTR" : "Subway",
+    light_rail: "Light Rail",
+    monorail: "Monorail",
+  };
+  const ridden = (["subway", "light_rail", "monorail"] as const).filter((mode) => modes.includes(mode));
+  const parts = ridden.map((mode) => names[mode] as string);
+  return `Via ${parts.length > 0 ? parts.join(" + ") : "Subway"}`;
 }
 
 /** Old saved routes have one transit leg but no boarding breakdown. */

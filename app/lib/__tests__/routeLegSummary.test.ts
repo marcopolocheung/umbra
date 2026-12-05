@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  railCardLabel,
   routeLegSummary,
   transitRides,
   transitSunLabel,
@@ -275,5 +276,27 @@ describe("routeLegSummary after sunset", () => {
   it("keeps shelter figures, which do not depend on the sun", () => {
     const wet: RouteLeg = { type: "walk", geojson: line, distanceM: 93, shelterCoverage: 0.4 };
     expect(routeLegSummary(wet, 0, "walk", true).detail).toBe("93 m - 40% sheltered");
+  });
+});
+
+describe("the rail card's label names what was ridden", () => {
+  it("keeps New York's subway as it was, Staten Island Railway included", () => {
+    expect(railCardLabel(["subway"], "nyc")).toBe("Via Subway");
+    expect(railCardLabel(["subway", "subway"], "nyc")).toBe("Via Subway");
+    // MTA publishes SIR as route_type 2, which the client reads as light_rail.
+    expect(railCardLabel(["light_rail"], "nyc")).toBe("Via Subway");
+  });
+
+  it("calls Hong Kong's heavy rail the MTR, and names Light Rail when it is ridden", () => {
+    expect(railCardLabel(["subway"], "hk")).toBe("Via MTR");
+    expect(railCardLabel(["light_rail"], "hk")).toBe("Via Light Rail");
+    // Whichever comes first on the ride, the heavy rail leads the label.
+    expect(railCardLabel(["light_rail", "subway"], "hk")).toBe("Via MTR + Light Rail");
+  });
+
+  it("names Light Rail outside any published city, where Overpass now offers it", () => {
+    expect(railCardLabel(["light_rail"], null)).toBe("Via Light Rail");
+    expect(railCardLabel(["subway", "monorail"], null)).toBe("Via Subway + Monorail");
+    expect(railCardLabel([], null)).toBe("Via Subway");
   });
 });
