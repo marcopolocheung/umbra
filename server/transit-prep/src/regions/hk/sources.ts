@@ -54,9 +54,9 @@ export const HK_SOURCES: HkSource[] = [
 export const plannerUrl = (origin: number, destination: number): string =>
   `https://www.mtr.com.hk/share/customer/jp/api/HRRoutes/?o=${origin}&d=${destination}&lang=E`;
 
-/** At most one website request per second, and never more than this many in a crawl. */
+/** At most one website request per second, and fewer than 300 in a crawl. */
 export const PLANNER_MIN_INTERVAL_MS = 1100;
-export const PLANNER_MAX_REQUESTS = 300;
+export const PLANNER_MAX_REQUESTS = 299;
 
 /** Heavy-rail line names as MTR's pages print them, and the route `longName`. */
 export const MTR_LINE_NAMES: Record<string, string> = {

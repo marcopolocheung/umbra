@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { headwayMinutesAt, parseFrequencyTable, sectionHours } from "../src/regions/hk/frequency";
+import { headwayMinutesAt, parseFrequencyTable } from "../src/regions/hk/frequency";
 import { parseLrSchedule } from "../src/regions/hk/lrSchedule";
 
 // The Average Train Frequency table and its footnotes as MTR's page printed
@@ -40,10 +40,14 @@ test("the Airport Express runs every 10 min all day, and the footnote's 12 early
 test("a cell's own 'For 07:00-10:15 only' limits it to hours 7 to 10", () => {
   const lohas = sections.find((section) => section.label === "North Point-LOHAS Park");
   assert.ok(lohas);
-  assert.deepEqual(sectionHours(lohas, "saturday"), [7, 8, 9, 10]);
-  assert.deepEqual(sectionHours(lohas, "sunday"), []);
+  assert.deepEqual(lohas.cells.saturday, { minutes: 6.7, window: { startMin: 420, endMin: 615 } });
+  assert.equal(lohas.cells.sunday, null);
   // The weekday peaks carry no window on the page: 6.7 at both.
-  assert.deepEqual(sectionHours(lohas, "weekday"), [7, 8, 9, 17, 18, 19]);
+  assert.deepEqual(lohas.cells.amPeak, { minutes: 6.7 });
+  // Through the line: Tseung Kwan O's NOP-TKO row (2.2-2.5, same window) runs
+  // Saturdays 07:00-10:15, so hour 10 still takes it and hour 11 does not.
+  assert.equal(sec("TKL", "saturday", 10), 141);
+  assert.equal(sec("TKL", "saturday", 11), 225);
 });
 
 test("a line's headway is its first section with service at that hour", () => {

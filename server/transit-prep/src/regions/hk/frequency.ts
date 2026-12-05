@@ -107,16 +107,6 @@ function covers(cell: FreqCell, hour: number): boolean {
   return start < cell.window.endMin && start + 60 > cell.window.startMin;
 }
 
-/** The hours 0-23 at which a section runs on a day type, by its own cells. */
-export function sectionHours(section: FreqSection, dayType: DayType): number[] {
-  const hours: number[] = [];
-  for (let hour = EARLY_BEFORE_HOUR; hour < LATE_FROM_HOUR; hour += 1) {
-    const cell = section.cells[columnFor(dayType, hour)];
-    if (cell && covers(cell, hour)) hours.push(hour);
-  }
-  return hours;
-}
-
 /**
  * Minutes between trains on a line at a service-day hour (0-27), or `null`
  * when the table gives that line nothing. A line's headway is its first

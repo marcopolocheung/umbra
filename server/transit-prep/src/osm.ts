@@ -138,7 +138,7 @@ const osmDir = () => join(requireRoot(), "raw", "osm");
  * individually unreliable, and this runs rarely enough that politeness is
  * satisfied by not retrying a mirror that already answered.
  */
-export async function overpass(query: string, label: string): Promise<{ body: string; endpoint: string }> {
+async function overpass(query: string, label: string): Promise<{ body: string; endpoint: string }> {
   const failures: string[] = [];
   for (const endpoint of ENDPOINTS) {
     const controller = new AbortController();

@@ -140,6 +140,20 @@ test("a terminus first hop comes from the opposite variant, where it is the last
   const times = resolveRunTimes([...up, ...down]);
   assert.deepEqual(times.get("1>2"), { sec: 120, observations: 1, provenance: "planner-reverse" });
   assert.deepEqual(times.get("2>3"), { sec: 120, observations: 1, provenance: "planner-mid" });
+  // Straight after a change ranks below a mid-journey reading, either way round.
+  const changed = resolveRunTimes([
+    { from: 5, to: 6, sec: 240, first: true },
+    { from: 5, to: 6, sec: 180, first: false, afterChange: true },
+  ]);
+  assert.deepEqual(changed.get("5>6"), { sec: 180, observations: 1, provenance: "planner-after-change" });
+  assert.deepEqual(changed.get("6>5")?.provenance, undefined);
+  assert.equal(
+    resolveRunTimes([
+      { from: 5, to: 6, sec: 180, first: false, afterChange: true },
+      { from: 6, to: 5, sec: 120, first: false },
+    ]).get("5>6")?.provenance,
+    "planner-reverse",
+  );
   // A hop seen only as a padded first hop, both ways, is a fallback.
   const lone = resolveRunTimes([{ from: 7, to: 8, sec: 180, first: true }]);
   assert.deepEqual(lone.get("7>8"), { sec: 180, observations: 1, provenance: "fallback" });
@@ -157,7 +171,7 @@ test("the hop out of a single change is a ride once the planner's walk is taken 
   // Out of it on Tseung Kwan O: 13→17 holds the 2-min walk.
   assert.deepEqual(
     hops.find((hop) => hop.from === 31),
-    { from: 31, to: 32, sec: 120, first: false },
+    { from: 31, to: 32, sec: 120, first: false, afterChange: true },
   );
   // Two changes share one walking total, so neither hop out is kept.
   const twice = routeHops(viaTwoChanges);

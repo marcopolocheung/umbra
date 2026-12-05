@@ -133,8 +133,16 @@ export async function buildHkGeneration(options?: HkBuildOptions): Promise<{
       unresolved: joined.stats.unresolved.filter((id) => !byStopArea.recovered.includes(id)),
     };
     // A Light Rail stop is an open platform at street level: the stop point is
-    // the way in, which is what an empty door list tells the client.
-    stops = byStopArea.stops.map((stop) => (stop.id.startsWith("lr:") ? { ...stop, entrances: [] } : stop));
+    // the way in, which is what an empty door list tells the client. An MTR
+    // station left empty is not "no door" — HK maps doors everywhere, they just
+    // could not be attributed — so it publishes none, which reads as unknown
+    // and lets the client look for doors itself.
+    stops = byStopArea.stops.map((stop) => {
+      if (stop.id.startsWith("lr:")) return { ...stop, entrances: [] };
+      if ((stop.entrances ?? []).length > 0) return stop;
+      const { entrances: _unattributed, ...rest } = stop;
+      return rest;
+    });
   }
 
   const stubs = buildSpatialStubs(
@@ -158,14 +166,16 @@ export async function buildHkGeneration(options?: HkBuildOptions): Promise<{
       id: source.id,
       version: source.lastModified !== "unrecorded" ? source.lastModified : source.fetchedAt,
       startDate: yyyymmdd(source.fetchedAt),
-      endDate: yyyymmdd(source.fetchedAt),
+      // No MTR source declares a validity window, and the client reads an
+      // eight-digit endDate as an expiry it would show the rider.
+      endDate: "",
       sha256: source.sha256,
     })),
     {
       id: "mtr-trip-planner",
       version: `${receipts.planner.length} answers`,
       startDate: yyyymmdd(plannerAt[0] ?? ""),
-      endDate: yyyymmdd(plannerAt.at(-1) ?? ""),
+      endDate: "",
       sha256: plannerSha,
     },
   ];
@@ -233,7 +243,8 @@ export async function buildHkGeneration(options?: HkBuildOptions): Promise<{
     ...(walked ? { walkedTransfers: walked } : {}),
     notes: [
       "MTR publishes no machine-readable timetable. Station order comes from MTR open data (data.gov.hk terms, attributed: MTR Corporation); station positions, doors and track structure from OpenStreetMap (ODbL).",
-      "MTR heavy-rail run times come from MTR's Trip Planner (weekday-morning basis, one-minute resolution). Its first hop is padded, so each hop is taken where it is ridden mid-journey, or from the opposite direction's last hop; stats.edgeProvenance counts which.",
+      "MTR heavy-rail run times come from MTR's Trip Planner (weekday-morning basis, one-minute resolution). Its first hop is padded, so each hop is taken where it is ridden mid-journey, or from the opposite direction's mid-journey reading; failing both, from a ride straight after a change with the planner's walk taken off, which can still hold some wait (planner-after-change). stats.edgeProvenance counts which.",
+      "MTR sources publish no validity window, so feeds carry no endDate: these times have no expiry date to show, and none is claimed.",
       "Light Rail run times are the differences between consecutive stops in MTR's Light Rail schedule (first and last train, averaged, one-minute resolution, never below minHopSec). A hop the schedule cannot time runs at the network's scheduled mean speed over its distance, counted as lr-distance.",
       `Headways are MTR's published average train frequencies, not a dated timetable: a range is read as its midpoint and "a / b" as the trunk's a. Weekday hours ${7}-${9} are the morning peak and ${17}-${19} the evening peak; before ${EARLY_BEFORE_HOUR}:00 and from ${LATE_FROM_HOUR}:00 the frequency table's footnote maxima apply (${EARLY_LATE_MIN.heavyRail} min heavy rail, ${EARLY_LATE_MIN.lightRail} min Light Rail). Each headway date in headwayDates is a representative of its day type, not a schedule for that date. A branch shares its line's headway.`,
       "Hours outside each line's service span are absent: heavy rail from the planner's first and last train out of each terminus, Light Rail from the schedule's first and last trains. Headway hours are service-day hours 0-27; hours 24-27 are the early morning of headwayDates.subway[dayType].nextDate.",
@@ -241,10 +252,10 @@ export async function buildHkGeneration(options?: HkBuildOptions): Promise<{
       "Public holidays run Sunday service in Hong Kong; this generation does not mark them, so a holiday reads as its weekday.",
       ...(entranceStats
         ? [
-            "MTR stations carry entrances joined from OpenStreetMap stop areas; an empty list means OSM maps no door there. Light Rail stops are street-level platforms and carry an empty list: the stop point is the way in.",
+            "MTR stations carry entrances joined from OpenStreetMap stop areas (by platform, then by the stop area's ref or name). A station whose doors could not be attributed carries no entrances field, which means unknown. Light Rail stops are street-level platforms and carry an empty list: the stop point is the way in.",
           ]
         : []),
-      "MTR edge structure is joined from OpenStreetMap; an edge with no structure field is unknown, not at grade.",
+      "Edge structure is joined from OpenStreetMap along each edge's sliced track; an edge with no structure field is unknown, not at grade.",
       ...(walked
         ? [
             "A change between MTR and Light Rail is offered only where OpenStreetMap's footpaths connect one of the station's own doors to the Light Rail stop (see constants.walked*); its time is that walk at spatialWalkMps and is a lower bound.",

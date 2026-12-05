@@ -33,11 +33,13 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
     the id (`src/region.ts`), and refuses an `R2_TRANSIT_PREFIX` override that names another
     city.
 - **T1a implemented, 2026-12-05** (`server/transit-prep/src/regions/hk/`, README § Hong Kong):
-  `acquire|osm|build -- --region hk`. Dry-run generation `hk-2026-12-05-a4cb333bff19`: 97
-  stations + 68 LR stops, 577 edges, 427 KB; heavy-rail edges 204 `planner-mid` + 16
-  `planner-reverse` + 0 `fallback` (92.7% mid, under the 95% optimal); LR 337 schedule + 20
-  `lr-distance`; structure on 576/577 edges; doors at 91/97 stations; 6 of 6 MTR↔LR stubs
-  walked; 70 planner requests. **Not published:** the MTR website Terms of Use (July 2022) allow
+  `acquire|osm|build -- --region hk`. Dry-run generation `hk-2026-12-05-3b0c45945508`: 97
+  stations + 68 LR stops, 577 edges, 428 KB; heavy-rail edges 201 `planner-mid` + 17
+  `planner-reverse` + 2 `planner-after-change` (the Disneyland line, both ways, which may hold a
+  wait) + 0 `fallback` (91.4% mid, under the 95% optimal); LR 337 schedule + 20
+  `lr-distance`; structure on 576/577 edges; doors at 97/97 stations; 6 of 6 MTR↔LR stubs
+  walked; 70 planner requests. The optimal evidence report against the observatory `all.json`
+  was **not** done (ISL end to end is 30.5/31.0 min against its 28.4, +7-9%). **Not published:** the MTR website Terms of Use (July 2022) allow
   personal, non-commercial use only and forbid publishing derivative works without MTR's
   written permission, so promotion waits on that permission (or on replacing the planner,
   frequency and LR-schedule inputs with open data).
@@ -60,6 +62,12 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
     HK stop areas carry the station `ref`/`name:en`, which the HK supplement joins.
   - HK hops curve 375 m–3 km off the chord, so structure is sampled along each edge's sliced
     track (`attachStructure(…, {alongGeom: true})`, opt-in; NYC unchanged).
+  - Lai King TWL↔TCL is **not** ≤ 1 min: the planner prices it at 2 min (`changeSec` 120).
+  - The hop straight after a change, walk removed, still reads 39 s long on average against the
+    same hop ridden mid-journey (40 pairs), so it ranks below mid/reverse readings as
+    `planner-after-change`.
+  - MTR sources publish no validity window, so HK feeds carry an empty `endDate`; an eight-digit
+    one would show riders an expiry the client calls "expired" the next day.
 - **Decisions made (owner, 2026-12-04):**
   - Build order: MTR → live MTR → bus + minibus → tram/ferry/Peak Tram.
   - Averaged run times are acceptable. Live data matters for **waits, delays, short-turns

@@ -356,6 +356,7 @@ export function normalizeHk(input: HkInputs): HkNormalized {
   const provenance: Record<HopProvenance, number> = {
     "planner-mid": 0,
     "planner-reverse": 0,
+    "planner-after-change": 0,
     fallback: 0,
     "lr-schedule": 0,
     "lr-distance": 0,

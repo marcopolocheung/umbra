@@ -228,7 +228,7 @@ const MAX_DOOR_M = 800;
  * walks; Hong Kong's list stop *nodes* (155 against 6 platform ways on the
  * Island, Tsuen Wan and Kwun Tong lines), so that join finds little here. HK
  * stop areas name their station instead: `ref` = the station code, or failing
- * that the station's English name. Doors past `MAX_DOOR_M` are not taken, so a
+ * that the station's English name, in `name:en` or the bilingual `name`. Doors past `MAX_DOOR_M` are not taken, so a
  * namesake elsewhere cannot lend its doors.
  */
 export function stopAreaDoors(
@@ -241,8 +241,11 @@ export function stopAreaDoors(
   const out = stops.map((stop) => {
     if (!stop.id.startsWith("mtr:") || (stop.entrances ?? []).length > 0) return stop;
     const code = stop.id.slice("mtr:".length);
+    // `name` is bilingual ("青衣 Tsing Yi"); the key keeps only its English.
     const areas = stopAreas.filter(
-      (area) => area.tags?.ref === code || (area.tags?.["name:en"] && nameKey(area.tags["name:en"]) === nameKey(stop.name)),
+      (area) =>
+        area.tags?.ref === code ||
+        [area.tags?.["name:en"], area.tags?.name].some((name) => name !== undefined && nameKey(name) === nameKey(stop.name)),
     );
     const doors = new Map<number, { door: OsmNode; distM: number }>();
     for (const area of areas) {

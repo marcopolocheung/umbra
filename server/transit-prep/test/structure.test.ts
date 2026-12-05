@@ -224,7 +224,9 @@ test("shares that round past 1.01 are trimmed to what verify and the client acce
   // 0.05 + 0.56 + 0.4 floats to 1.0100000000000002 and fails both checks.
   const trimmed = trimShares({ elevated: 0.05, at_grade: 0.56, underground: 0.4 });
   assert.deepEqual(trimmed, { elevated: 0.05, at_grade: 0.55, underground: 0.4 });
-  // A sum both checks already accept is left exactly as it was.
-  const fine = { at_grade: 0.34, underground: 0.33, elevated: 0.33 };
-  assert.deepEqual(trimShares({ ...fine }), fine);
+  // A sum both checks already accept is left exactly as it was — including
+  // 0.34 + 0.34 + 0.33, which floats to exactly 1.01.
+  const edge = { at_grade: 0.34, underground: 0.34, elevated: 0.33 };
+  assert.equal(edge.at_grade + edge.underground + edge.elevated, 1.01);
+  assert.deepEqual(trimShares({ ...edge }), edge);
 });
