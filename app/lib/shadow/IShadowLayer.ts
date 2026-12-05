@@ -53,4 +53,6 @@ export interface IShadowLayer {
   setCanopySnapshot?(atlas: import("../canopyRaster/viewportCanopy").CanopyAtlas | null): void;
   /** Marks the camera as interacting, keeping the canopy pass at preview resolution. */
   noteCanopyInteraction?(): void;
+  /** Which map source buildings are read from: MapTiler, or LandsD in Hong Kong (Track K, K1). */
+  setBuildingSource?(source: import("../city/buildingSource").BuildingSource): void;
 }

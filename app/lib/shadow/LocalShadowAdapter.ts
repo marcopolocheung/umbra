@@ -36,6 +36,7 @@ import { lonLatToMercator } from '../canopyRaster/tiles';
 import { crownOpacity } from '../shadowField/canopy';
 import { rainOpacityForLightOpacity } from '../rain/opacity';
 import { shadowTargetSize } from './shadowTargetSize';
+import { MAPTILER_BUILDINGS, queryBuildingFeatures, type BuildingSource } from '../city/buildingSource';
 
 
 /**
@@ -324,6 +325,18 @@ export class LocalShadowAdapter implements IShadowLayer, maplibregl.CustomLayerI
   /** Last context that actually completed a render; pending state must not tag stale FBO pixels. */
   private renderedContextRevision = "initial";
   private renderedContextObjective: HazardMode = "sun";
+  /** Where buildings come from: MapTiler, or LandsD in Hong Kong (set by the map component). */
+  private buildingSource: BuildingSource = MAPTILER_BUILDINGS;
+
+  /**
+   * The source whose load state decides whether a cache is settled: the
+   * preferred one when the map has it, else MapTiler. Never names a source the
+   * map lacks, because MapLibre reports `isSourceLoaded` on one as an error.
+   */
+  private settledSourceId(): string {
+    const id = this.buildingSource.sourceId;
+    return this.map?.getSource?.(id) ? id : MAPTILER_BUILDINGS.sourceId;
+  }
 
   /**
    * Discard the building cache only if the camera has actually invalidated it.
@@ -344,7 +357,7 @@ export class LocalShadowAdapter implements IShadowLayer, maplibregl.CustomLayerI
       centerLng: center.lng,
       centerLat: center.lat,
       zoom: map.getZoom(),
-      sourceLoaded: map.isSourceLoaded('maptiler_planet'),
+      sourceLoaded: map.isSourceLoaded(this.settledSourceId()),
     });
     if (stale) {
       this.buildingCache = null;
@@ -359,7 +372,10 @@ export class LocalShadowAdapter implements IShadowLayer, maplibregl.CustomLayerI
     // Rebuild only when all tiles for the source have finished loading,
     // not on every intermediate tile update (prevents flickering).
     if (!this.map) return;
-    if (e?.sourceId === 'maptiler_planet' && this.map.isSourceLoaded('maptiler_planet')) {
+    // MapTiler stays watched while LandsD is preferred: it is the fallback
+    // until LandsD tiles arrive, and still streams in where they never will.
+    const id = e?.sourceId;
+    if ((id === this.settledSourceId() || id === MAPTILER_BUILDINGS.sourceId) && this.map.isSourceLoaded(id)) {
       this.invalidateIfStale();
     }
   };
@@ -562,6 +578,15 @@ export class LocalShadowAdapter implements IShadowLayer, maplibregl.CustomLayerI
       this.dirty = true;
       this.map?.triggerRepaint();
     }
+  }
+
+  /** Where buildings come from. A change drops the cache, so the next frame rebuilds from it. */
+  setBuildingSource(source: BuildingSource) {
+    if (source.sourceId === this.buildingSource.sourceId) return;
+    this.buildingSource = source;
+    this.buildingCache = null;
+    this.dirty = true;
+    this.map?.triggerRepaint();
   }
 
   /** Called by the map component while the camera is interacting. */
@@ -2084,7 +2109,8 @@ export class LocalShadowAdapter implements IShadowLayer, maplibregl.CustomLayerI
         : [0, 0, 0, 0],
       // A cache assembled while tiles are still streaming holds only part of the
       // buildings; the policy replaces it as soon as the source settles.
-      builtFromLoadedSource: this.map?.isSourceLoaded('maptiler_planet') ?? false,
+      // Refined below from the source that actually answers.
+      builtFromLoadedSource: this.map?.isSourceLoaded(this.settledSourceId()) ?? false,
     };
     const emptyMesh = {
       bldgPos: new Float32Array(),
@@ -2106,10 +2132,13 @@ export class LocalShadowAdapter implements IShadowLayer, maplibregl.CustomLayerI
 
     const [cx, cy] = lngLatToMercator(center.lng, center.lat);
 
-    const features = this.map.querySourceFeatures('maptiler_planet', {
-      sourceLayer: 'building',
-    });
-    const { prisms, maxHeightM } = prismsFromTileFeatures(features);
+    const answered = queryBuildingFeatures(this.map, this.buildingSource);
+    // A MapTiler stand-in while the preferred source is still loading is not
+    // settled: the cache must be replaced once LandsD tiles arrive.
+    const preferredStillLoading =
+      answered.sourceId !== this.buildingSource.sourceId && !this.map.isSourceLoaded(this.settledSourceId());
+    anchor.builtFromLoadedSource = !preferredStillLoading && this.map.isSourceLoaded(answered.sourceId);
+    const { prisms, maxHeightM } = prismsFromTileFeatures(answered.features);
 
     const cached: CachedBuildingGeometry = {
       buildings: [], maxH: maxHeightM, centerMerc: [cx, cy], anchor, ...emptyMesh,

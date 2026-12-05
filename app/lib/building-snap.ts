@@ -1,11 +1,14 @@
 /**
  * Snaps a waypoint coordinate to just outside a building footprint if it falls
- * inside one. Uses the map's maptiler_planet/building source layer — the same
- * data used for local shadow geometry — so no extra network requests are needed.
+ * inside one. Uses the map's building source layer — MapTiler's, or LandsD's in
+ * Hong Kong (`city/buildingSource`) — the same data used for local shadow
+ * geometry, so no extra network requests are needed.
  */
 
+import { queryBuildingFeatures, type BuildingSourceMap } from "./city/buildingSource";
+
 /** Minimal MapLibre interface required for building queries (mockable in tests). */
-export interface MapBuildingQuery {
+export interface MapBuildingQuery extends BuildingSourceMap {
   querySourceFeatures(
     sourceId: string,
     options: { sourceLayer: string }
@@ -72,17 +75,15 @@ function nearestPointOnRing(
  * just outside the building boundary with a small outward buffer (default 3 m).
  * Otherwise returns coord unchanged.
  *
- * Uses the maptiler_planet / building source layer used by the local renderer,
- * so no extra network requests are required.
+ * Uses the building source layer used by the local renderer, so no extra
+ * network requests are required.
  */
 export function snapOutsideBuilding(
   coord: [number, number], // [lng, lat]
   map: MapBuildingQuery,
   bufferM = 3
 ): [number, number] {
-  const features = map.querySourceFeatures("maptiler_planet", {
-    sourceLayer: "building",
-  });
+  const { features } = queryBuildingFeatures(map);
 
   const cosLat = Math.cos(coord[1] * (Math.PI / 180));
   const mPerDegLat = 111195;
@@ -166,9 +167,7 @@ export function createBuildingSnapper(
   map: MapBuildingQuery,
   bufferM = 3
 ): (coord: [number, number]) => [number, number] {
-  const features = map.querySourceFeatures("maptiler_planet", {
-    sourceLayer: "building",
-  });
+  const { features } = queryBuildingFeatures(map);
   const queried: MapBuildingQuery = { querySourceFeatures: () => features };
   return (coord) => snapOutsideBuilding(coord, queried, bufferM);
 }
@@ -176,15 +175,13 @@ export function createBuildingSnapper(
 /**
  * If coord falls inside any building polygon, returns the centroid of that
  * building (outer ring only) as [lng, lat]. Otherwise returns null.
- * Uses maptiler_planet / building source layer; no network requests.
+ * Uses the same building source layer; no network requests.
  */
 export function buildingCentroidAt(
   coord: [number, number], // [lng, lat]
   map: MapBuildingQuery
 ): [number, number] | null {
-  const features = map.querySourceFeatures("maptiler_planet", {
-    sourceLayer: "building",
-  });
+  const { features } = queryBuildingFeatures(map);
 
   for (const feature of features) {
     const geom = feature.geometry;

@@ -154,6 +154,27 @@ The published generation carries `© OpenStreetMap contributors`, the ODbL
 link, the NYC Open Data terms link, and source notes naming both pinned
 receipts. A NYC Open Data derived-database offer travels with the generation.
 
+## Region hk: LandsD building tiles (Track K, K1)
+
+Hong Kong buildings come from the LandsD `Building` layer (CSDI), whose heights
+are absolute (mPD), and ship as MapLibre vector tiles rather than navigation
+shards. Everything sits in its own `raw/hk/`, `work/hk/` and
+`normalized/hk-buildings/` subtrees, so nothing here touches the NYC pipeline:
+
+```bash
+npm run acquire -- --region hk --only buildings   # 400 MB GeoJSON + raw/hk/buildings/receipt.json
+npm run normalize -- --region hk                  # stream-parse → work/hk/{buildings,opensided}.ndjson
+npm run tiles -- --region hk                      # → normalized/hk-buildings/hk-bld-<date>-<hash12>/
+npm run publish -- --region hk                    # dry run: the ordered upload plan
+npm run publish -- --region hk --execute          # tiles, tiles.json, manifest, then current.json last
+```
+
+The building policy (heights, fallbacks, open-sided structures, ring repair) is
+in `src/sources/buildings/hk-landsd.ts`; tiling, budgets and the manifest's
+stated limits are in `src/hk-tiles.ts`. Attribution: "Building data © Lands
+Department, HKSAR Government (CSDI)", carried in the manifest and shown by the
+map's attribution control.
+
 ## A3 annual-profile packing
 
 After `shade` and `signatures`, run `npm run profiles` before `build`. This copies the frozen

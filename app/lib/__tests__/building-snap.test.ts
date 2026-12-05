@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { createBuildingSnapper, snapOutsideBuilding } from "../building-snap";
+import { buildingCentroidAt, createBuildingSnapper, snapOutsideBuilding } from "../building-snap";
 import type { MapBuildingQuery } from "../building-snap";
 
 // ── Test fixtures ─────────────────────────────────────────────────────────────
@@ -179,5 +179,20 @@ describe("createBuildingSnapper", () => {
     const snapped = stops.map(snap);
     expect(queries).toBe(1);
     expect(snapped).toEqual(stops.map((s) => snapOutsideBuilding(s, map)));
+  });
+});
+
+describe("building source (K1)", () => {
+  it("snaps against LandsD footprints in Hong Kong once the map carries them", () => {
+    const hkOnly = mockMap([SQUARE_POLYGON]);
+    const map: MapBuildingQuery = {
+      getCenter: () => ({ lng: 114.1597, lat: 22.2809 }),
+      getSource: (id: string) => (id === "hk_buildings" ? {} : undefined),
+      querySourceFeatures: (sourceId, options) =>
+        sourceId === "hk_buildings" ? hkOnly.querySourceFeatures(sourceId, options) : [],
+    };
+    const inside: [number, number] = [0.0005, 0.0005];
+    expect(snapOutsideBuilding(inside, map)).not.toEqual(inside);
+    expect(buildingCentroidAt(inside, map)).not.toBeNull();
   });
 });

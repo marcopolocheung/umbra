@@ -14,6 +14,10 @@ bucket listing, or write operations.
   manifest's SHA-256, and its producer promotes `current.json` strictly last
   after reconciling every immutable object (see
   `server/navigation-prep/README.md`).
+- `tiles/hk-buildings/**` — Hong Kong LandsD building footprints as MapLibre
+  vector tiles (Track K, K1), from `NAVIGATION_DATA`: the pointer, the
+  generation's `manifest.json` and `tiles.json`, and `{z}/{x}/{y}.pbf` for
+  z13–16 only, served uncompressed as `application/x-protobuf`.
 
 `ALLOWED_ORIGIN` is pinned to the current deployed web app,
 `https://shademapnav.vercel.app`. Change it only when the web app moves.
@@ -41,6 +45,11 @@ The Worker endpoints are:
 /navigation/nyc/nyc-<date>-<12-hex>/notices.json
 /navigation/nyc/nyc-<date>-<12-hex>/streets/<cell>.json
 /navigation/nyc/nyc-<date>-<12-hex>/buildings/<cell>.json
+
+/tiles/hk-buildings/current.json
+/tiles/hk-buildings/hk-bld-<date>-<12-hex>/manifest.json
+/tiles/hk-buildings/hk-bld-<date>-<12-hex>/tiles.json
+/tiles/hk-buildings/hk-bld-<date>-<12-hex>/<13-16>/<x>/<y>.pbf
 ```
 
 `current.json` is short-cached for rollout, while generation tile objects are

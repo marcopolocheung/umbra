@@ -40,6 +40,7 @@ import type {
   PrismProvider,
   ShedProvider,
 } from "./ShadowField";
+import { queryBuildingFeatures, type BuildingSourceMap } from "../city/buildingSource";
 import { bboxContains } from "./ShadowField";
 import { prismsFromCanopy } from "./canopy";
 import { shedPrismsFromPermits } from "./sheds";
@@ -107,7 +108,7 @@ function waitForPending(
 // ─── Tiles ────────────────────────────────────────────────────────────────────
 
 /** The slice of `maplibregl.Map` the tile provider needs. `Map` satisfies this structurally. */
-export interface TileMapLike {
+export interface TileMapLike extends BuildingSourceMap {
   getZoom(): number;
   getBounds(): {
     getWest(): number;
@@ -152,9 +153,6 @@ const COMPLETE_BUILDING_ZOOM = 15;
  * a real corpus should replace.
  */
 const DECIMATED_COMPLETENESS = 0.5;
-
-const TILE_SOURCE = "maptiler_planet";
-const TILE_LAYER = "building";
 
 /**
  * Prisms from whatever the renderer currently has loaded.
@@ -207,9 +205,11 @@ export function createTilePrismProvider(getMap: () => TileMapLike | null): Prism
 
       if (cached?.key === key) return cached.set;
 
-      const set = prismsFromTileFeatures(
-        map.querySourceFeatures(TILE_SOURCE, { sourceLayer: TILE_LAYER })
-      );
+      // MapTiler's layer, or LandsD's in Hong Kong once the map carries it (K1).
+      const { sourceId, features } = queryBuildingFeatures(map);
+      const set = prismsFromTileFeatures(features);
+      if (import.meta.env.DEV && import.meta.env.MODE !== "test")
+        console.log(`[shadowField] tile prisms: ${set.prisms.length} from ${sourceId}`);
       cached = { key, set };
       return set;
     },
