@@ -297,3 +297,38 @@ the bus graph, 33 of 33 for the subway. Dates outside that pattern (holidays,
 school-holiday variants, pick boundaries) genuinely run a different timetable.
 Each shard's `stats.unrepresentedServices` lists services with trips that no
 representative date includes.
+
+## Hong Kong (`--region hk`, `src/regions/hk/`)
+
+One `subway.json` shard: MTR heavy rail (`mtr:<StationCode>`) and Light Rail
+(`lr:<StopID>`), under its own root — **one `TRANSIT_PREP_ROOT` per city**, since
+`verify` and `publish` take the newest generation in it.
+
+```sh
+export TRANSIT_PREP_ROOT=$HOME/shade-prep-data-hk-transit
+npm run acquire -- --region hk   # CSVs, two MTR pages, the planner crawl (≤1 req/s, <300)
+npm run osm -- --region hk       # routes, ways, stop areas + doors, stations, footways
+npm run build -- --region hk
+npm run verify                   # the newest generation; region from its id
+npm run publish                  # dry run: transit/hk/<gen>/… + transit/hk/current.json
+```
+
+MTR publishes no timetable, so every number is assembled from what it does
+publish, and the manifest `notes` say which:
+
+| What | Source | Note |
+|---|---|---|
+| Station order, variants | MTR open data CSVs (data.gov.hk) | no coordinates |
+| Coordinates | OSM `railway=station` by `ref` (station code; LR stop id), then stop-area `ref`, then `name:en` | Shenzhen dropped: relation `ref` must be an MTR line/LR route, nothing north of 22.54 |
+| Heavy-rail run times | Trip Planner cumulative minutes, every cached reading pooled | first hop of a query is padded: taken mid-journey (`planner-mid`), from the reverse direction (`planner-reverse`), else straight after a change with the planner's walk subtracted (`planner-after-change`, may hold a wait) |
+| LR run times | LR Schedule page, first/last train differences | `lr-distance` where the schedule cannot time a hop |
+| Headways | Average Train Frequency table | weekday 7-9/17-19 peaks; footnote maxima before 07:00 and from 23:00; only inside the service span |
+| Service span | the planner's first/last train per variant; the LR schedule | `service_hours_search.php` is disallowed by robots.txt |
+| `changeSec` | planner walking minutes on routes that change once | median over line pairs; a walk counts only when both lines serve the station |
+| Doors | shared stop-area join, then HK stop areas by `ref`/`name:en`/bilingual `name` | HK route relations list stop nodes, not platforms; an unattributed station publishes no field (unknown), never `[]` |
+| Structure | shared join with `alongGeom` | samples along the sliced track; HK hops curve 375 m-3 km off the chord |
+
+**Terms.** The planner and the two pages are `www.mtr.com.hk`, whose Terms of Use
+(July 2022) allow personal, non-commercial use and forbid publishing derivative
+works without MTR's written permission. A generation built from them is a dry run
+until that permission exists. The open-data CSVs are under data.gov.hk terms.

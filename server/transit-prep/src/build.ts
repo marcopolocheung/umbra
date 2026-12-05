@@ -113,7 +113,7 @@ export interface GenerationManifest {
  * client refuses a malformed `bounds` outright, so it would take the whole
  * manifest down — and every dataset the pipeline builds has stops.
  */
-function stopBounds(key: string, stops: StopNode[]): ShardBounds {
+export function stopBounds(key: string, stops: StopNode[]): ShardBounds {
   if (stops.length === 0) throw new Error(`${key}: no stops to compute bounds from`);
   let south = Infinity;
   let west = Infinity;

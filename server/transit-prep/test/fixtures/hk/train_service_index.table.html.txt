@@ -1,0 +1,294 @@
+<table class="table-d table-7col table-topline pulldownTable">
+              <tr class="th-bottom">
+                <th class="th14">&nbsp;</th>
+                <th class="th14">Weekdays<br>
+                  Morning Peak Hours<br>
+                  (based on minutes)</th>
+                <th class="th14">Weekdays<br>
+                  Evening Peak Hours<br>
+                  (based on minutes)</th>
+                <th class="th14">Weekdays<br>
+                  Non-peak Hours<br>
+                  (based on minutes)*</th>
+                <th class="th14">Saturdays<br>
+                  (based on minutes)*</th>
+                <th class="th14">Sundays and Public    Holidays<br>
+                  (based on minutes)*</th>
+              </tr>
+              <tr>
+                <td width="184">Island Line</td>
+                <td width="138">1.9</td>
+                <td width="138">2.1</td>
+                <td width="138">3.6-5</td>
+                <td width="144">2.8-5</td>
+                <td width="138">3.6-5</td>
+              </tr>
+              <tr>
+                <td>Tsuen Wan Line</td>
+                <td>2.1</td>
+                <td>2.1</td>
+                <td width="138">3.5-5</td>
+                <td width="144">2.2-4.2</td>
+                <td width="138">3.1-5</td>
+              </tr>
+              <tr>
+                <td>Kwun Tong Line</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+              <tr class="table-7col table-d table-topline pulldownTable">
+                <td>Tiu Keng Leng-Ho Man Tin</td>
+                <td>2.1</td>
+                <td>2.3</td>
+                <td width="138">3.5-5</td>
+                <td width="144">2.5-5</td>
+                <td width="138">3.1-5</td>
+              </tr>
+              <tr class="table-7col table-d table-topline pulldownTable">
+                <td>Ho Man Tin-Whampoa</td>
+                <td>4.3</td>
+                <td>4.6</td>
+                <td width="138">3.5-5</td>
+                <td width="144">4.2-6.2</td>
+                <td width="138">5-6.2</td>
+              </tr>
+              <tr>
+                <td>Tseung Kwan O Line</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>North Point-Tseung Kwan O</td>
+                <td>2.2</td>
+                <td>2.2</td>
+                <td>-</td>
+                <td width="144">2.2-2.5 <br>
+                  (For 07:00-10:15 only)</td>
+                <td>-</td>
+              </tr>
+              <tr>
+                <td>North Point-Po Lam</td>
+                <td>2.5 / 4</td>
+                <td>2.5 / 4</td>
+                <td width="138">4.5-6</td>
+                <td>2.5-5</td>
+                <td>4.5-6</td>
+              </tr>
+              <tr>
+                <td>North Point-LOHAS Park</td>
+                <td>6.7</td>
+                <td>6.7</td>
+                <td>-</td>
+                <td width="144">6.7 <br>
+                  (For 07:00-10:15 only)</td>
+                <td>-</td>
+              </tr>
+              <tr>
+                <td>Tiu Keng Leng-LOHAS Park</td>
+                <td>-</td>
+                <td>-</td>
+                <td>9-14</td>
+                <td>8.2-10</td>
+                <td>9-14</td>
+              </tr>
+              <tr class="table-7col table-d table-topline pulldownTable">
+                <td>South Island Line</td>
+                <td>3.3</td>
+                <td>3.3</td>
+                <td width="138">5-7.5</td>
+                <td width="144">3.2-7.5</td>
+                <td width="138">4.5-7.5</td>
+              </tr>
+              <tr>
+                <td>Tung Chung Line</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>Hong Kong-Tsing Yi</td>
+                <td>3-4</td>
+                <td>3-5</td>
+                <td>7-10</td>
+                <td>6.5-10</td>
+                <td>6.5-10</td>
+              </tr>
+              <tr>
+                <td>Hong Kong-Tung Chung</td>
+                <td>6-8</td>
+                <td>4-9</td>
+                <td>7-10</td>
+                <td>6.5-10</td>
+                <td>6.5-10</td>
+              </tr>
+              <tr>
+                <td>Disneyland Resort Line~</td>
+                <td>5</td>
+                <td>5</td>
+                <td>10</td>
+                <td>5-10</td>
+                <td>5-10</td>
+              </tr>
+              <tr>
+                <td>Tuen Ma Line </td>
+                <td>2.7-3</td>
+                <td>3.2-3.5</td>
+                <td>6-7</td>
+                <td>4.7-7.3</td>
+                <td>6-7.3</td>
+              </tr>
+              <tr>
+                <td>East Rail Line</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>Admiralty-Sheung Shui</td>
+                <td>2.7-5.5</td>
+                <td>3.2</td>
+                <td>4-8</td>
+                <td>3.8-8</td>
+                <td>3.8-8</td>
+              </tr>
+              <tr>
+                <td>Admiralty-Lo Wu</td>
+                <td>3-7</td>
+                <td>3.2-6.3</td>
+                <td>4-10</td>
+                <td>4-10</td>
+                <td>4-10</td>
+              </tr>
+              <tr>
+                <td>Admiralty-Lok Ma Chau</td>
+                <td>9-14</td>
+                <td>6.3-10</td>
+                <td>8-14</td>
+                <td>8-14</td>
+                <td>8-14</td>
+              </tr>
+              <tr>
+                <td>Airport Express</td>
+                <td>10</td>
+                <td>10</td>
+                <td>10</td>
+                <td>10</td>
+                <td>10</td>
+              </tr>
+              <tr>
+                <td>Light Rail</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>Route 505</td>
+                <td>6-10</td>
+                <td>7-12</td>
+                <td>10-18</td>
+                <td>6-18</td>
+                <td>6-18 </td>
+              </tr>
+              <tr>
+                <td>Route 507</td>
+                <td>6-9</td>
+                <td>7-10</td>
+                <td>9-21</td>
+                <td>7-16</td>
+                <td>8-17</td>
+              </tr>
+              <tr>
+                <td>Route 610</td>
+                <td>8-11</td>
+                <td>7-12	</td>
+                <td>9-18 </td>
+                <td>8-17</td>
+                <td>7-17</td>
+              </tr>
+              <tr>
+                <td>Route 614</td>
+                <td>14-18	</td>
+                <td>14-18	</td>
+                <td>13-23	</td>
+                <td>12-23 </td>
+                <td>14-23</td>
+              </tr>
+              <tr>
+                <td>Route 614P</td>
+                <td>6-16	</td>
+                <td>6-16	</td>
+                <td>8-20	 </td>
+                <td>7-23	</td>
+                <td>11-22</td>
+              </tr>
+              <tr>
+                <td>Route 615</td>
+                <td>15-18</td>
+                <td>16-18</td>
+                <td>15-24</td>
+                <td>13-24</td>
+                <td>14-25</td>
+              </tr>
+              <tr>
+                <td>Route 615P</td>
+                <td>7-16	</td>
+                <td>6-16</td>
+                <td>8-22</td>
+                <td>8-19	</td>
+                <td>12-23 </td>
+              </tr>
+              <tr>
+                <td>Route 705</td>
+                <td>5-7</td>
+                <td>4-6</td>
+                <td>6-12</td>
+                <td>5-12</td>
+                <td>6-12</td>
+              </tr>
+              <tr>
+                <td>Route 706</td>
+                <td>5-7</td>
+                <td>4-7</td>
+                <td>6-12</td>
+                <td>5-12</td>
+                <td>6-12</td>
+              </tr>
+              <tr>
+                <td>Route 751<sup>#</sup></td>
+                <td>7-11</td>
+                <td>7-11</td>
+                <td>8-15</td>
+                <td>7-18 </td>
+                <td>7-17</td>
+              </tr>
+              <tr>
+                <td>Route 761P</td>
+                <td>5-8</td>
+                <td>5-8</td>
+                <td>7-16 </td>
+                <td>5-15</td>
+                <td>6-15</td>
+              </tr>
+            </table>
+<p>* During early morning and late night hours, trains will operate at frequencies up to 12 minutes^ on the Island Line, Tsuen Wan Line, Kwun Tong Line, Tseung Kwan O Line, South Island Line, Tung Chung Line, Tuen Ma Line, East Rail Line (Admiralty - Sheung Shui) and Airport Express, up to 21 minutes on the East Rail Line (Sheung Shui - Lo Wu/ Lok Ma Chau), and up to 25 minutes on some of the Light Rail routes. <br>
+            ^ With the Tsuen Wan Line new signalling system and to facilitate overnight maintenance, the arrival time of specific trains on the Tsuen Wan Line and Kwun Tong Line after 11:00pm will be adjusted.  Click  for more information.            <br>
+			<sup>~</sup> Disneyland Resort Line trains operate at a frequency of 10-20 minutes when the Hong Kong Disneyland Park is closed.<br>
+			
+			<sup>#</sup> An enhanced train service for some sections of Route 751 is provided by Route 751P during weekday peak hours.<br>
+			
+            
+			  
+          
+          </p>

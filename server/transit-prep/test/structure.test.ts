@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { RouteEdge, StopNode } from "../src/model";
+import { encodePolyline } from "../src/shapeSlice";
 import {
   attachStructure,
   buildStructureIndex,
   classifySegment,
   osmRefFor,
   structureOf,
+  trimShares,
   type OsmRelation,
   type OsmWay,
 } from "../src/structure";
@@ -187,4 +189,44 @@ test("attachStructure leaves an undetermined edge untouched and counts it", () =
   assert.equal(stats.edges, 2);
   assert.equal(stats.determined, 1);
   assert.deepEqual(stats.byDominant, { underground: 1 });
+});
+
+test("alongGeom samples a curving hop along its own track, where the chord matches nothing", () => {
+  // A viaduct bowing ~1 km north of the straight line between its stops, as
+  // the Airport Express does between Tsing Yi and the airport.
+  const from: StopNode = { id: "mtr:A", name: "A", lat: 22.3, lon: 114.0 };
+  const to: StopNode = { id: "mtr:B", name: "B", lat: 22.3, lon: 114.04 };
+  const bow = [
+    { lat: 22.3, lon: 114.0 },
+    { lat: 22.309, lon: 114.01 },
+    { lat: 22.309, lon: 114.03 },
+    { lat: 22.3, lon: 114.04 },
+  ];
+  const index = buildStructureIndex(
+    [{ id: 1, tags: { ref: "AEL" }, members: [{ type: "way", ref: 2, role: "" }] }],
+    [{ id: 2, tags: { bridge: "yes" }, geometry: bow }],
+  );
+  const edge: RouteEdge = {
+    from: from.id,
+    to: to.id,
+    route: "AEL",
+    direction: 0,
+    medianSec: 300,
+    trips: 1,
+    distM: 4500,
+    geom: encodePolyline(bow.slice(1, -1)),
+  };
+  assert.equal(attachStructure([edge], [from, to], index).edges[0]?.structure, undefined);
+  assert.deepEqual(attachStructure([edge], [from, to], index, { alongGeom: true }).edges[0]?.structure, { elevated: 1 });
+});
+
+test("shares that round past 1.01 are trimmed to what verify and the client accept", () => {
+  // 0.05 + 0.56 + 0.4 floats to 1.0100000000000002 and fails both checks.
+  const trimmed = trimShares({ elevated: 0.05, at_grade: 0.56, underground: 0.4 });
+  assert.deepEqual(trimmed, { elevated: 0.05, at_grade: 0.55, underground: 0.4 });
+  // A sum both checks already accept is left exactly as it was — including
+  // 0.34 + 0.34 + 0.33, which floats to exactly 1.01.
+  const edge = { at_grade: 0.34, underground: 0.34, elevated: 0.33 };
+  assert.equal(edge.at_grade + edge.underground + edge.elevated, 1.01);
+  assert.deepEqual(trimShares({ ...edge }), edge);
 });

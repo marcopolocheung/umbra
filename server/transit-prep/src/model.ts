@@ -1,5 +1,13 @@
 /** Normalized output model: what build/ assembles into R2 shards. */
 
+/**
+ * A rail station with doors, as opposed to a stop on the street: NYC subway
+ * stations (`subway:`) and Hong Kong MTR stations (`mtr:`). A walked transfer
+ * joins one of these to a street-level stop — a bus stop, or an at-grade Light
+ * Rail platform (`lr:`).
+ */
+export const isStationId = (id: string): boolean => id.startsWith("subway:") || id.startsWith("mtr:");
+
 export interface StopNode {
   /** Namespaced id: "subway:101" or "bus:200001" (both feeds use bare numerics). */
   id: string;

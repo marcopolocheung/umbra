@@ -23,21 +23,51 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
 
 ## Current state
 
-- **Active checkpoint:** T0 in review (branch `feat/t0-city-aware-transit`). Next: **T1a**.
-- **Done:** research (the two docs above), 2026-12-04. T0 implementation, 2026-12-04:
+- **Active checkpoint:** T1a in review (#413, branch `feat/t1a-hk-mtr-producer`). Next: **T1b**.
+- **Done:** research (the two docs above), 2026-12-04. **T0 merged as #407**, 2026-12-04:
   - `app/lib/city/registry.ts` (`CityId`, `CITIES {bounds, zone}`, `cityFor`, `cityAt`).
     The per-city transit prefix is derived (`transit/<city>`) rather than stored.
-  - The pointer parser is bound to a city.
-  - The loader is city-relative, with a per-city cache.
-  - `fetchBestTrainGraph` skips published data outside every city.
+  - The pointer parser is bound to a city; the loader is city-relative, with a per-city cache;
+    `fetchBestTrainGraph` skips published data outside every city.
   - Producer: generation ids carry their region; `publish` derives prefix and dataset from
     the id (`src/region.ts`), and refuses an `R2_TRANSIT_PREFIX` override that names another
     city.
-  - **Deferred to T1a:** the `--region` CLI flag on `build`. `generationId(…, region)`
-    exists, but nothing builds HK until T1a's builder does.
+- **T1a implemented, 2026-12-05** (`server/transit-prep/src/regions/hk/`, README § Hong Kong):
+  `acquire|osm|build -- --region hk`. Dry-run generation `hk-2026-12-05-3b0c45945508`: 97
+  stations + 68 LR stops, 577 edges, 428 KB; heavy-rail edges 201 `planner-mid` + 17
+  `planner-reverse` + 2 `planner-after-change` (the Disneyland line, both ways, which may hold a
+  wait) + 0 `fallback` (91.4% mid, under the 95% optimal); LR 337 schedule + 20
+  `lr-distance`; structure on 576/577 edges; doors at 97/97 stations; 6 of 6 MTR↔LR stubs
+  walked; 70 planner requests. The optimal evidence report against the observatory `all.json`
+  was **not** done (ISL end to end is 30.5/31.0 min against its 28.4, +7-9%). **Not published:** the MTR website Terms of Use (July 2022) allow
+  personal, non-commercial use only and forbid publishing derivative works without MTR's
+  written permission, so promotion waits on that permission (or on replacing the planner,
+  frequency and LR-schedule inputs with open data).
   - Producer tests run with `node --import tsx --test test/*.test.ts` where the `tsx` CLI's
-    IPC socket is sandboxed.
-- **Open PRs:** T0 (see branch above).
+    IPC socket is sandboxed. In a sandbox whose network is a proxy, Node's `fetch` needs
+    `NODE_USE_ENV_PROXY=1` for `acquire`/`osm`.
+- **Open PRs:** #413 (T1a). Issues: #408 (promotion blocker), #409–#412.
+- **Corrections T1a made to this brief** (the code and the pages win):
+  - The frequency table's `(For 07:00-10:15 only)` sits in the **Saturday** cells of NOP–TKO and
+    NOP–LHP; their weekday peak cells carry no window.
+  - The early/late footnote names the **Airport Express** among the "up to 12 minutes" lines,
+    so AEL is 600 s from 07:00 to 22:59 and 720 s outside.
+  - The planner rounds cumulative minutes per query: WAC→CAB reads 2 min from Central and 3
+    from Kennedy Town. The build pools every cached reading of a hop (median).
+  - `service_hours_search.php` is disallowed by MTR's robots.txt; the service span comes from
+    the planner's per-variant `firstTrain`/`lastTrain` instead.
+  - The planner reports passages between stations (Central ISL → Hong Kong TCL, 10 min) as an
+    "interchange" at the far station; those are not `changeSec` (issue filed).
+  - HK route relations list stop *nodes*, not platform ways, so the NYC door join finds little;
+    HK stop areas carry the station `ref`/`name:en`, which the HK supplement joins.
+  - HK hops curve 375 m–3 km off the chord, so structure is sampled along each edge's sliced
+    track (`attachStructure(…, {alongGeom: true})`, opt-in; NYC unchanged).
+  - Lai King TWL↔TCL is **not** ≤ 1 min: the planner prices it at 2 min (`changeSec` 120).
+  - The hop straight after a change, walk removed, still reads 39 s long on average against the
+    same hop ridden mid-journey (40 pairs), so it ranks below mid/reverse readings as
+    `planner-after-change`.
+  - MTR sources publish no validity window, so HK feeds carry an empty `endDate`; an eight-digit
+    one would show riders an expiry the client calls "expired" the next day.
 - **Decisions made (owner, 2026-12-04):**
   - Build order: MTR → live MTR → bus + minibus → tram/ferry/Peak Tram.
   - Averaged run times are acceptable. Live data matters for **waits, delays, short-turns
@@ -50,7 +80,7 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
   - The city registry (`app/lib/city/registry.ts`) is shared with **Track K** (Hong Kong
     Shade). Whichever track lands first creates it, with the exact API in T0 below; the
     other reuses it.
-- **Blocked on:** nothing.
+- **Blocked on:** nothing for building. Promoting an HK generation waits on MTR's written permission for website-derived data (owner), see T1a above.
 
 ---
 

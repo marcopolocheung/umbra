@@ -1,0 +1,797 @@
+{
+ "errorCode": "0",
+ "errorMsg": "success",
+ "stationOpeningHours": "05:56-01:14",
+ "firstTrain": {
+  "time": "06:07",
+  "interchange": [
+   "31"
+  ],
+  "links": [
+   "ISL",
+   "TKL"
+  ]
+ },
+ "lastTrain": {
+  "time": "00:58",
+  "interchange": [
+   "31"
+  ],
+  "links": [
+   "ISL",
+   "TKL"
+  ]
+ },
+ "routes": [
+  {
+   "time": 24,
+   "routeStatus": [],
+   "special": 0,
+   "feature": [
+    "I",
+    "S"
+   ],
+   "rules": null,
+   "routeName": "Route 1",
+   "interchangeStationsNo": 1,
+   "walkingTime": 2,
+   "routeRemark": null,
+   "promotions": null,
+   "messages": [],
+   "fares": [
+    {
+     "fareTitle": "standardClass",
+     "fareInfo": {
+      "adult": {
+       "octopus": "15.8",
+       "sj": "16.0"
+      },
+      "concessionchild": {
+       "octopus": "7.4",
+       "sj": "7.5"
+      },
+      "concessionchild2": {
+       "octopus": "7.4",
+       "sj": "7.5"
+      },
+      "concessionelderly": {
+       "octopus": "3.2",
+       "sj": "-"
+      },
+      "joyyousixty": {
+       "octopus": "3.2"
+      },
+      "concessionpwd": {
+       "octopus": "3.2",
+       "sj": "-"
+      },
+      "student": {
+       "octopus": "7.4",
+       "sj": "-"
+      }
+     }
+    }
+   ],
+   "path": [
+    {
+     "ID": 1,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "0",
+     "platform": "3",
+     "towards": "37",
+     "linkText": "Board at Central Platform 3 towards Chai Wan"
+    },
+    {
+     "ID": 2,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "3",
+     "platform": "3",
+     "towards": "37",
+     "linkText": null
+    },
+    {
+     "ID": 27,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "5",
+     "platform": "1",
+     "towards": "37",
+     "linkText": null
+    },
+    {
+     "ID": 28,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "7",
+     "platform": "1",
+     "towards": "37",
+     "linkText": null
+    },
+    {
+     "ID": 29,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "9",
+     "platform": "1",
+     "towards": "37",
+     "linkText": null
+    },
+    {
+     "ID": 30,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "11",
+     "platform": "1",
+     "towards": "37",
+     "linkText": null
+    },
+    {
+     "ID": 31,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 15,
+     "DummyLine": 15,
+     "Track": 1,
+     "linkType": "INTERCHANGE",
+     "time": "13",
+     "platform": "3",
+     "towards": "57/52",
+     "linkText": "Interchange at North Point Platform 3 towards LOHAS Park/Po Lam"
+    },
+    {
+     "ID": 32,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 15,
+     "DummyLine": 15,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "17",
+     "platform": "3",
+     "towards": "57/52",
+     "linkText": null
+    },
+    {
+     "ID": 48,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 15,
+     "DummyLine": 15,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "21",
+     "platform": "3",
+     "towards": "57/52",
+     "linkText": null
+    },
+    {
+     "ID": 49,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 15,
+     "DummyLine": 15,
+     "Track": 1,
+     "linkType": "END",
+     "time": "24",
+     "platform": null,
+     "towards": null,
+     "linkText": null
+    }
+   ]
+  },
+  {
+   "time": 41,
+   "routeStatus": [],
+   "special": 0,
+   "feature": [
+    "W",
+    "I"
+   ],
+   "rules": null,
+   "routeName": "Route 2",
+   "interchangeStationsNo": 1,
+   "walkingTime": 1,
+   "routeRemark": null,
+   "promotions": null,
+   "messages": [],
+   "fares": [
+    {
+     "fareTitle": "standardClass",
+     "fareInfo": {
+      "adult": {
+       "octopus": "15.8",
+       "sj": "16.0"
+      },
+      "concessionchild": {
+       "octopus": "7.4",
+       "sj": "7.5"
+      },
+      "concessionchild2": {
+       "octopus": "7.4",
+       "sj": "7.5"
+      },
+      "concessionelderly": {
+       "octopus": "3.2",
+       "sj": "-"
+      },
+      "joyyousixty": {
+       "octopus": "3.2"
+      },
+      "concessionpwd": {
+       "octopus": "3.2",
+       "sj": "-"
+      },
+      "student": {
+       "octopus": "7.4",
+       "sj": "-"
+      }
+     }
+    }
+   ],
+   "path": [
+    {
+     "ID": 1,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 11,
+     "DummyLine": 11,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "0",
+     "platform": "1 / 2",
+     "towards": "25",
+     "linkText": "Board at Central Platform 1 or 2 towards Tsuen Wan"
+    },
+    {
+     "ID": 2,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 11,
+     "DummyLine": 11,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "3",
+     "platform": "1",
+     "towards": "25",
+     "linkText": null
+    },
+    {
+     "ID": 3,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 11,
+     "DummyLine": 11,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "6",
+     "platform": "1",
+     "towards": "25",
+     "linkText": null
+    },
+    {
+     "ID": 4,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 11,
+     "DummyLine": 11,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "8",
+     "platform": "1",
+     "towards": "25",
+     "linkText": null
+    },
+    {
+     "ID": 5,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 11,
+     "DummyLine": 11,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "10",
+     "platform": "1",
+     "towards": "25",
+     "linkText": null
+    },
+    {
+     "ID": 6,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "INTERCHANGE",
+     "time": "12",
+     "platform": "3",
+     "towards": "49",
+     "linkText": "Interchange at Mong Kok Platform 3 towards Tiu Keng Leng"
+    },
+    {
+     "ID": 16,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "15",
+     "platform": "3",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 7,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "17",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 8,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "19",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 9,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "21",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 10,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "23",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 11,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "25",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 12,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "27",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 13,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "30",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 14,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "32",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 15,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "34",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 38,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "36",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 48,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "38",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 49,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "END",
+     "time": "41",
+     "platform": null,
+     "towards": null,
+     "linkText": null
+    }
+   ]
+  },
+  {
+   "time": 45,
+   "routeStatus": [],
+   "special": 0,
+   "feature": [],
+   "rules": null,
+   "routeName": "Route 3",
+   "interchangeStationsNo": 2,
+   "walkingTime": 7,
+   "routeRemark": null,
+   "promotions": null,
+   "messages": [],
+   "fares": [
+    {
+     "fareTitle": "standardClass",
+     "fareInfo": {
+      "adult": {
+       "octopus": "15.8",
+       "sj": "16.0"
+      },
+      "concessionchild": {
+       "octopus": "7.4",
+       "sj": "7.5"
+      },
+      "concessionchild2": {
+       "octopus": "7.4",
+       "sj": "7.5"
+      },
+      "concessionelderly": {
+       "octopus": "3.2",
+       "sj": "-"
+      },
+      "joyyousixty": {
+       "octopus": "3.2"
+      },
+      "concessionpwd": {
+       "octopus": "3.2",
+       "sj": "-"
+      },
+      "student": {
+       "octopus": "7.4",
+       "sj": "-"
+      }
+     }
+    },
+    {
+     "fareTitle": "firstClass",
+     "fareInfo": {
+      "adult": {
+       "octopus": "28.4",
+       "sj": "31.0"
+      },
+      "concessionchild": {
+       "octopus": "13.3",
+       "sj": "13.5"
+      },
+      "concessionchild2": {
+       "octopus": "13.3",
+       "sj": "13.5"
+      },
+      "concessionelderly": {
+       "octopus": "9.1",
+       "sj": "-"
+      },
+      "joyyousixty": {
+       "octopus": "15.8"
+      },
+      "concessionpwd": {
+       "octopus": "9.1",
+       "sj": "-"
+      },
+      "student": {
+       "octopus": "20.0",
+       "sj": "-"
+      }
+     }
+    }
+   ],
+   "path": [
+    {
+     "ID": 1,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 11,
+     "DummyLine": 11,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "0",
+     "platform": "1 / 2",
+     "towards": "25",
+     "linkText": "Board at Central Platform 1 or 2 towards Tsuen Wan"
+    },
+    {
+     "ID": 2,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 17,
+     "DummyLine": 17,
+     "Track": 1,
+     "linkType": "INTERCHANGE",
+     "time": "3",
+     "platform": "7",
+     "towards": "76/78",
+     "linkText": "Interchange at Admiralty Platform 7 towards Lo Wu/Lok Ma Chau"
+    },
+    {
+     "ID": 94,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 17,
+     "DummyLine": 17,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "9",
+     "platform": "1",
+     "towards": "76/78",
+     "linkText": null
+    },
+    {
+     "ID": 64,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 17,
+     "DummyLine": 17,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "12",
+     "platform": "1",
+     "towards": "76/78",
+     "linkText": null
+    },
+    {
+     "ID": 65,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 17,
+     "DummyLine": 17,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "16",
+     "platform": "1 / 2",
+     "towards": "76/78",
+     "linkText": null
+    },
+    {
+     "ID": 8,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "INTERCHANGE",
+     "time": "19",
+     "platform": "1",
+     "towards": "49",
+     "linkText": "Interchange at Kowloon Tong Platform 1 towards Tiu Keng Leng"
+    },
+    {
+     "ID": 9,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "26",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 10,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "28",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 11,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "30",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 12,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "32",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 13,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "34",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 14,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "36",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 15,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "38",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 38,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "40",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 48,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "RIDE",
+     "time": "42",
+     "platform": "1",
+     "towards": "49",
+     "linkText": null
+    },
+    {
+     "ID": 49,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 12,
+     "DummyLine": 12,
+     "Track": 1,
+     "linkType": "END",
+     "time": "45",
+     "platform": null,
+     "towards": null,
+     "linkText": null
+    }
+   ]
+  }
+ ]
+}

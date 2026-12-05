@@ -6,7 +6,7 @@
 
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import type { StopNode, TransferEdge } from "./model";
+import { isStationId, type StopNode, type TransferEdge } from "./model";
 import { readOsm } from "./osm";
 import { decodePolyline } from "./shapeSlice";
 import { haversineMeters, json, requireRoot, sha256 } from "./util";
@@ -149,7 +149,7 @@ export function rederiveWalked(
   let walked = 0;
   for (const transfer of shard.transfers ?? []) {
     if (transfer.kind !== "spatial" && transfer.kind !== "walked") continue;
-    const leaving = transfer.from.startsWith("subway:");
+    const leaving = isStationId(transfer.from);
     const station = stopById.get(leaving ? transfer.from : transfer.to);
     const stop = stopById.get(leaving ? transfer.to : transfer.from);
     if (!station || !stop) continue;
@@ -321,8 +321,8 @@ export function checkShard(key: string, shard: ShardLike): void {
       if (transfer.walkM !== undefined) fail(`${transfer.kind} transfer ${label} carries walkM`);
       continue;
     }
-    // A walked change joins exactly one station to one bus stop.
-    if (transfer.from.startsWith("subway:") === transfer.to.startsWith("subway:")) {
+    // A walked change joins exactly one station to one street-level stop.
+    if (isStationId(transfer.from) === isStationId(transfer.to)) {
       fail(`walked transfer ${label} does not join a station to a bus stop`);
     }
     if (!Number.isInteger(transfer.walkM) || (transfer.walkM as number) <= 0) {

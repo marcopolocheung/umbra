@@ -1,0 +1,295 @@
+{
+ "errorCode": "0",
+ "errorMsg": "success",
+ "stationOpeningHours": "05:45-01:32",
+ "firstTrain": {
+  "time": "05:55",
+  "interchange": null,
+  "links": [
+   "ISL"
+  ]
+ },
+ "lastTrain": {
+  "time": "00:35",
+  "interchange": null,
+  "links": [
+   "ISL"
+  ]
+ },
+ "routes": [
+  {
+   "time": 31,
+   "routeStatus": [],
+   "special": 0,
+   "feature": [
+    "W",
+    "I",
+    "S"
+   ],
+   "rules": null,
+   "routeName": "Route 1",
+   "interchangeStationsNo": 0,
+   "walkingTime": 0,
+   "routeRemark": null,
+   "promotions": null,
+   "messages": [],
+   "fares": [
+    {
+     "fareTitle": "standardClass",
+     "fareInfo": {
+      "adult": {
+       "octopus": "11.0",
+       "sj": "13.0"
+      },
+      "concessionchild": {
+       "octopus": "4.9",
+       "sj": "5.0"
+      },
+      "concessionchild2": {
+       "octopus": "4.9",
+       "sj": "5.0"
+      },
+      "concessionelderly": {
+       "octopus": "2.2",
+       "sj": "-"
+      },
+      "joyyousixty": {
+       "octopus": "2.2"
+      },
+      "concessionpwd": {
+       "octopus": "2.2",
+       "sj": "-"
+      },
+      "student": {
+       "octopus": "4.9",
+       "sj": "-"
+      }
+     }
+    }
+   ],
+   "path": [
+    {
+     "ID": 37,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "0",
+     "platform": "1 / 2",
+     "towards": "83",
+     "linkText": "Board at Chai Wan Platform 1 or 2 towards Kennedy Town"
+    },
+    {
+     "ID": 36,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "3",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 35,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "5",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 34,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "7",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 33,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "9",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 32,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "11",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 31,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "13",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 30,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "15",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 29,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "16",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 28,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "18",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 27,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "21",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 2,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "23",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 1,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "25",
+     "platform": "4",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 26,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "26",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 81,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "28",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 82,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "RIDE",
+     "time": "30",
+     "platform": "2",
+     "towards": "83",
+     "linkText": null
+    },
+    {
+     "ID": 83,
+     "stationStatus": 0,
+     "linkStatus": 0,
+     "lineID": 13,
+     "DummyLine": 13,
+     "Track": 2,
+     "linkType": "END",
+     "time": "31",
+     "platform": null,
+     "towards": null,
+     "linkText": null
+    }
+   ]
+  }
+ ]
+}

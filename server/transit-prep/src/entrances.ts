@@ -16,7 +16,7 @@
  * entrance nodes, plus Newkirk Plaza and Canarsie–Rockaway Pkwy.
  */
 
-import type { StopNode } from "./model";
+import { isStationId, type StopNode } from "./model";
 import { EXCLUDED_OPERATOR, type OsmRelation, type OsmWay, osmRefFor } from "./structure";
 import { type LatLon, projectOnSegment } from "./util";
 
@@ -62,7 +62,7 @@ const MAX_PLATFORM_M = 250;
  * closed. It is the only door at Neck Rd, Ocean Pkwy, Avenue X and 86 St (N),
  * and reading it as closed left those stations with none.
  */
-function isUnusable(tags: Record<string, string> = {}): boolean {
+export function isUnusable(tags: Record<string, string> = {}): boolean {
   return tags.access === "no" || tags.access === "private" || tags.entrance === "emergency";
 }
 
@@ -140,7 +140,7 @@ export function attachEntrances(
 
   const stats: EntranceStats = { stations: 0, resolved: 0, byTag: 0, doors: 0, unresolved: [] };
   const out = stops.map((stop) => {
-    if (!stop.id.startsWith("subway:")) return stop;
+    if (!isStationId(stop.id)) return stop;
     stats.stations += 1;
     const refs = new Set([...(routesByStop.get(stop.id) ?? [])].map(osmRefFor));
     const serving = platforms.filter((way) =>
@@ -150,7 +150,7 @@ export function attachEntrances(
     // One platform, so one station: taking the nearest platform *per line*
     // merged neighbours at Nostrand Av and Lex/63 St, where a line's OSM route
     // skips the station and its nearest platform is the next one's.
-    const gtfsId = stop.id.slice("subway:".length);
+    const gtfsId = stop.id.slice(stop.id.indexOf(":") + 1);
     let platform = serving.find((way) =>
       gtfsStationIds(way.tags?.["gtfs:stop_id"] ?? "").includes(gtfsId),
     );

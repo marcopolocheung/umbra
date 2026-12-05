@@ -22,7 +22,8 @@
  */
 
 import type { RouteEdge, StopNode } from "./model";
-import { haversineMeters, projectOnSegment } from "./util";
+import { decodePolyline } from "./shapeSlice";
+import { cumulativeMeters, haversineMeters, projectOnSegment } from "./util";
 
 export interface OsmNodeRef {
   lat: number;
@@ -205,15 +206,47 @@ export function classifySegment(
     MIN_SAMPLES,
     Math.min(MAX_SAMPLES, Math.round(spanM / SAMPLE_SPACING_M)),
   );
-
-  const counts = new Map<Structure, number>();
-  let matched = 0;
+  const points: OsmNodeRef[] = [];
   for (let i = 0; i <= samples; i += 1) {
     const f = i / samples;
-    const point = {
+    points.push({
       lat: from.lat + (to.lat - from.lat) * f,
       lon: from.lon + (to.lon - from.lon) * f,
-    };
+    });
+  }
+  return classifyPoints(points, candidates);
+}
+
+/**
+ * Structure shares sampled along a polyline — an edge's own sliced track,
+ * stop to stop — instead of the straight chord. Opt-in (`attachStructure`'s
+ * `alongGeom`): Hong Kong's long, curving hops leave the chord by 375 m to
+ * 3 km (Airport Express Tsing Yi–Airport), far past `MAX_MATCH_M`, so the
+ * chord matches nothing there.
+ */
+export function classifyPath(path: OsmNodeRef[], candidates: Candidate[] | undefined): EdgeStructure | undefined {
+  if (!candidates || candidates.length === 0 || path.length < 2) return undefined;
+  const cum = cumulativeMeters(path);
+  const total = cum.at(-1) as number;
+  const samples = Math.max(MIN_SAMPLES, Math.min(MAX_SAMPLES, Math.round(total / SAMPLE_SPACING_M)));
+  const points: OsmNodeRef[] = [];
+  let segment = 1;
+  for (let i = 0; i <= samples; i += 1) {
+    const at = (i / samples) * total;
+    while (segment < path.length - 1 && (cum[segment] as number) < at) segment += 1;
+    const a = path[segment - 1] as OsmNodeRef;
+    const b = path[segment] as OsmNodeRef;
+    const span = (cum[segment] as number) - (cum[segment - 1] as number);
+    const f = span > 0 ? Math.min(1, Math.max(0, (at - (cum[segment - 1] as number)) / span)) : 0;
+    points.push({ lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f });
+  }
+  return classifyPoints(points, candidates);
+}
+
+function classifyPoints(points: OsmNodeRef[], candidates: Candidate[]): EdgeStructure | undefined {
+  const counts = new Map<Structure, number>();
+  let matched = 0;
+  for (const point of points) {
     let best: Candidate | undefined;
     let bestDistance = MAX_MATCH_M;
     for (const candidate of candidates) {
@@ -227,7 +260,7 @@ export function classifySegment(
     matched += 1;
     counts.set(best.structure, (counts.get(best.structure) ?? 0) + 1);
   }
-  const total = samples + 1;
+  const total = points.length;
   if (matched / total < MIN_COVERAGE) return undefined;
 
   const result: EdgeStructure = {};
@@ -237,7 +270,23 @@ export function classifySegment(
     const share = Math.round((count / total) * 100) / 100;
     if (share > 0) result[structure] = share;
   }
-  return Object.keys(result).length > 0 ? result : undefined;
+  return Object.keys(result).length > 0 ? trimShares(result) : undefined;
+}
+
+/**
+ * Shares each rounded up can sum to 1.0100000000000002 (0.05 + 0.56 + 0.4),
+ * which verify and the client parser both refuse (> 1.01). Only such a sum is
+ * corrected, by taking the excess off the largest share, so every sum that
+ * passed before is published unchanged.
+ */
+export function trimShares(result: EdgeStructure): EdgeStructure {
+  const shares = Object.entries(result) as [Structure, number][];
+  const sum = shares.reduce((acc, [, share]) => acc + share, 0);
+  if (sum > 1.01) {
+    const [largest, value] = [...shares].sort((a, b) => b[1] - a[1])[0] as [Structure, number];
+    result[largest] = Math.round((value - (sum - 1)) * 100) / 100;
+  }
+  return result;
 }
 
 export interface StructureStats {
@@ -257,6 +306,7 @@ export function attachStructure(
   edges: RouteEdge[],
   stops: StopNode[],
   index: StructureIndex,
+  options?: { alongGeom?: boolean },
 ): { edges: (RouteEdge & { structure?: EdgeStructure })[]; stats: StructureStats } {
   const byId = new Map(stops.map((stop) => [stop.id, stop]));
   const stats: StructureStats = { edges: edges.length, determined: 0, partial: 0, byDominant: {} };
@@ -265,7 +315,11 @@ export function attachStructure(
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
     if (!from || !to) return edge;
-    const structure = classifySegment(from, to, index.get(osmRefFor(edge.route)));
+    const candidates = index.get(osmRefFor(edge.route));
+    const structure =
+      options?.alongGeom && edge.geom
+        ? classifyPath([from, ...decodePolyline(edge.geom), to], candidates)
+        : classifySegment(from, to, candidates);
     if (!structure) return edge;
     stats.determined += 1;
     const entries = Object.entries(structure).sort((a, b) => b[1] - a[1]);
