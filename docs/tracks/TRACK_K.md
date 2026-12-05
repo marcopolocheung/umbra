@@ -44,7 +44,7 @@ place Umbra models terrain and permanent overhead cover.
   - **Ring rejection:** NYC's `segmentsIntersect` (1e-12 deg² collinearity) misreads
     centimetre LandsD edges as crossings and would drop 11,738 valid footprints. HK
     rejects only proper crossings (3 rings). NYC is untouched; whether it over-rejects
-    too is filed as an issue.
+    too is #417.
   - **z13** uses simplification tolerance 6 (the default 3 put four tiles at up to 780 KB).
   - **Manifest split:** `manifest.json` is small and pins `tiles.json` (the per-tile
     SHA-256 index) by digest, so the browser verifies a few KB, not 600 KB.
