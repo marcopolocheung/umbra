@@ -1,5 +1,6 @@
+import type { CityId } from "./city/registry";
 import type { RouteLeg } from "./routing";
-import type { TrainRide } from "./trainGraph";
+import type { TrainMode, TrainRide } from "./trainGraph";
 import type { TransitWaitExposure } from "./transitWaitExposure";
 import { getTravelModePolicy } from "./travelMode";
 import type { TravelModeId } from "./travelMode";
@@ -160,6 +161,25 @@ export interface RouteLegSummary {
 }
 
 /** Old saved routes have one transit leg but no boarding breakdown. */
+/**
+ * The rail card's label, from the modes the chosen path actually rode.
+ *
+ * Heavy rail is "MTR" in Hong Kong and "Subway" everywhere else, so New York
+ * reads exactly as before; Light Rail and Monorail are named when ridden. The
+ * order is fixed (heavy rail first) rather than ride order, so the same pair of
+ * modes always reads the same way.
+ */
+export function railCardLabel(modes: TrainMode[], city: CityId | null): string {
+  const names: Partial<Record<TrainMode, string>> = {
+    subway: city === "hk" ? "MTR" : "Subway",
+    light_rail: "Light Rail",
+    monorail: "Monorail",
+  };
+  const ridden = (["subway", "light_rail", "monorail"] as const).filter((mode) => modes.includes(mode));
+  const parts = ridden.map((mode) => names[mode] as string);
+  return `Via ${parts.length > 0 ? parts.join(" + ") : "Subway"}`;
+}
+
 export function transitRides(leg: RouteLeg): TrainRide[] {
   if (leg.rides?.length) return leg.rides;
   const board = leg.stops?.[0] ?? "";

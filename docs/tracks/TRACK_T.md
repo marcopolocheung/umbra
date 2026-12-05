@@ -23,7 +23,7 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
 
 ## Current state
 
-- **Active checkpoint:** T0 in review (branch `feat/t0-city-aware-transit`). Next: **T1a**.
+- **Active checkpoint:** T1b in review (branch `feat/t1b-rail-family`), beside T1a (#413). Next: **T1c**. T0 merged as #407.
 - **Done:** research (the two docs above), 2026-12-04. T0 implementation, 2026-12-04:
   - `app/lib/city/registry.ts` (`CityId`, `CITIES {bounds, zone}`, `cityFor`, `cityAt`).
     The per-city transit prefix is derived (`transit/<city>`) rather than stored.
@@ -37,7 +37,7 @@ T4). ⚠️ any track touching `app/lib/trainGraph.ts` (T1b, T4). Never touches 
     exists, but nothing builds HK until T1a's builder does.
   - Producer tests run with `node --import tsx --test test/*.test.ts` where the `tsx` CLI's
     IPC socket is sandboxed.
-- **Open PRs:** T0 (see branch above).
+- **Open PRs:** #413 (T1a); T1b (branch above). T1b: the "subway" search is the rail family (`RAIL_FAMILY`, `modeMatches` in `trainGraph.ts`), the unmeasured exposure fallback prices each hop by its own mode (`modeExposure`), and the card reads "Via MTR", "Via MTR + Light Rail", "Via Light Rail" in HK (`railCardLabel`, city from the registry), "Via Subway" in NYC. Its optimal real-data fixture (Tuen Mun LR → Central) waits for #413.
 - **Decisions made (owner, 2026-12-04):**
   - Build order: MTR → live MTR → bus + minibus → tram/ferry/Peak Tram.
   - Averaged run times are acceptable. Live data matters for **waits, delays, short-turns

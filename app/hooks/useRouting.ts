@@ -41,7 +41,11 @@ import {
   summarizeTrainRides,
   ENTRANCE_MATCH_MAX_M,
   MIN_TRANSIT_DISTANCE_M,
+  modeExposure,
+  type TrainMode,
 } from "../lib/trainGraph";
+import { cityAt } from "../lib/city/registry";
+import { railCardLabel } from "../lib/routeLegSummary";
 import { fetchBestTrainGraph } from "../lib/transit/trainGraphSource";
 import {
   fetchBestRoutingGraph,
@@ -1894,10 +1898,24 @@ export function useRouting({
                     const lineName = trainGraph.lineNames.get(primaryLine) ?? primaryLine;
                     const lineMode = trainGraph.lineModes.get(primaryLine) ?? "subway";
                     // Measured per segment where the shards publish structure;
-                    // the per-mode constant is the fallback, and the absent
-                    // coverage is what tells the card the figure is assumed.
+                    // the per-mode constant is the fallback — each hop at its
+                    // own line's mode, so a Light Rail leg is not priced as the
+                    // MTR it changes onto — and the absent coverage is what
+                    // tells the card the figure is assumed.
                     const measured = bestTrain.path.exposure;
-                    const sunExposure = measured?.sunExposure ?? TRAIN_SUN_EXPOSURE[lineMode];
+                    const sunExposure =
+                      measured?.sunExposure ??
+                      modeExposure(trainGraph, bestTrain.path.segments) ??
+                      TRAIN_SUN_EXPOSURE[lineMode];
+                    // The card names what was ridden: "Via MTR + Light Rail" in
+                    // Hong Kong, "Via Subway" in New York, as before.
+                    const railLabel = railCardLabel(
+                      bestTrain.path.lines.flatMap((line): TrainMode[] => {
+                        const mode = trainGraph.lineModes.get(line);
+                        return mode ? [mode] : [];
+                      }),
+                      cityAt(a[0], a[1]),
+                    );
                     const sunExposureCoverage = measured?.coverage;
                     const aboveGroundShare = measured?.aboveGroundShare;
 
@@ -2048,7 +2066,7 @@ export function useRouting({
                       transitNotice =
                         transitMode === "bus"
                           ? `Via Bus would take about ${Math.round(totalTimeSec / 60)} min against a ${Math.round(quickestWalkSec / 60)} min walk, so it is not offered.`
-                          : `Via Subway would take about ${Math.round(totalTimeSec / 60)} min against a ${Math.round(quickestWalkSec / 60)} min walk, so it is not offered.`;
+                          : `${railLabel} would take about ${Math.round(totalTimeSec / 60)} min against a ${Math.round(quickestWalkSec / 60)} min walk, so it is not offered.`;
                       continue;
                     }
                     // Time outdoors — both walks and a sampled stop wait —
@@ -2073,7 +2091,7 @@ export function useRouting({
                     };
 
                     options.push({
-                      label: transitMode === "bus" ? "Via Bus" : "Via Subway",
+                      label: transitMode === "bus" ? "Via Bus" : railLabel,
                       geojson: combinedGeoJSON,
                       distanceM: totalWalkDistM,
                       shadowCoverage: shadowCov,
