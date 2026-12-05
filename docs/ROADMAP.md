@@ -570,7 +570,7 @@ gates are green — `docs/tracks/README.md`'s definition of done applies to all 
 *A second city on the existing contracts. Research: `docs/research/hong-kong-parity-2026-12-04.md`,
 `docs/research/hong-kong-transit-timetables-2026-12-04.md`.*
 - Track K (shade): [ ] **K0** city registry · [ ] **K1** LandsD buildings *(pre-trip)* · [ ] **K2** covered walkways · [ ] **K3** raised casters · [ ] **K4** terrain horizon · [ ] **K5** HK navigation-prep region · [ ] **K6** pedestrian-network graph · [ ] **K7** small HK items
-- Track T (transit): [ ] **T0** city-aware loading *(pre-trip)* · [ ] **T1a** MTR producer *(pre-trip)* · [ ] **T1b** rail-family routing · [ ] **T1c** holidays · [ ] **T2a** live MTR waits · [ ] **T2b** line status · [ ] **T3a** buses + GMB · [ ] **T3b** live bus waits · [ ] **T4** tram/ferry/Peak Tram
+- Track T (transit): [x] **T0** city-aware loading *(pre-trip, #407)* · [ ] **T1a** MTR producer *(pre-trip)* · [ ] **T1b** rail-family routing · [ ] **T1c** holidays · [ ] **T2a** live MTR waits · [ ] **T2b** line status · [ ] **T3a** buses + GMB · [ ] **T3b** live bus waits · [ ] **T4** tram/ferry/Peak Tram
 
 **Conditional** — not on a wave, but required the moment a precondition is met:
 - [ ] **C10** untrusted content and tool authority — **required before any tool returns

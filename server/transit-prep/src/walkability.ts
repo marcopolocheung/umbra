@@ -23,7 +23,7 @@
  * under-estimate, and says so in the manifest note.
  */
 
-import type { StopNode, TransferEdge } from "./model";
+import { isStationId, type StopNode, type TransferEdge } from "./model";
 import { SPATIAL_WALK_MPS } from "./transfers";
 import { haversineMeters } from "./util";
 
@@ -330,7 +330,7 @@ export function promoteWalkable(
   const into = new Set<string>();
   const promoted = transfers.map((transfer): TransferEdge => {
     if (transfer.kind !== "spatial") return transfer;
-    const leaving = transfer.from.startsWith("subway:");
+    const leaving = isStationId(transfer.from);
     const station = byId.get(leaving ? transfer.from : transfer.to);
     const stop = byId.get(leaving ? transfer.to : transfer.from);
     if (!station || !stop) return transfer;

@@ -1,0 +1,146 @@
+<div class="schedule_ul">
+
+				
+					
+					
+					<div class="scheduleBox">
+						<a class="list_btn" title="505" href="javascript:void(0);">505 Sam Shing - Siu  Hong </a>
+						<div class="scheduleTable">
+							
+								<table class="table-a" border="0">
+<tbody>
+<tr>
+<th>&nbsp;</th>
+<th colspan="2">First train<br /><span class="sdleHead">To Siu Hong</span> <span class="sdleHead">To Sam Shing</span></th>
+<th colspan="2">Last train<br /><span class="sdleHead">To Siu Hong</span> <span class="sdleHead">To Sam Shing</span></th>
+</tr>
+<tr>
+<td>Sam Shing</td>
+<td>05:30</td>
+<td>-</td>
+<td>01:10</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Siu Lun</td>
+<td>05:31</td>
+<td>05:48</td>
+<td>01:11</td>
+<td>01:21</td>
+</tr>
+<tr>
+<td>On Ting</td>
+<td>05:33</td>
+<td>05:46</td>
+<td>01:13</td>
+<td>01:19</td>
+</tr>
+<tr>
+<td>Town Centre</td>
+<td>05:35</td>
+<td>05:44</td>
+<td>01:15</td>
+<td>01:17</td>
+</tr>
+<tr>
+<td>Tuen Mun</td>
+<td>05:37</td>
+<td>05:42</td>
+<td>01:17</td>
+<td>01:15</td>
+</tr>
+<tr>
+<td>Kin On</td>
+<td>05:39</td>
+<td>05:39</td>
+<td>01:19</td>
+<td>01:12</td>
+</tr>
+<tr>
+<td>Shan King (South)</td>
+<td>05:41</td>
+<td>-</td>
+<td>01:22</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Shan King (North)</td>
+<td>05:42</td>
+<td>-</td>
+<td>01:23</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Ming Kum</td>
+<td>-</td>
+<td>05:37</td>
+<td>-</td>
+<td>01:10</td>
+</tr>
+<tr>
+<td>Shek Pai</td>
+<td>05:44</td>
+<td>05:35</td>
+<td>01:25</td>
+<td>01:08</td>
+</tr>
+<tr>
+<td>San Wai</td>
+<td>05:46</td>
+<td>05:33</td>
+<td>01:27</td>
+<td>01:06</td>
+</tr>
+<tr>
+<td>Leung King</td>
+<td>05:48</td>
+<td>05:32</td>
+<td>01:29</td>
+<td>01:05</td>
+</tr>
+<tr>
+<td>Tin King</td>
+<td>05:49</td>
+<td>05:31</td>
+<td>01:30</td>
+<td>01:04</td>
+</tr>
+<tr>
+<td>Kin Sang</td>
+<td>05:51</td>
+<td>05:29</td>
+<td>01:31</td>
+<td>01:02</td>
+</tr>
+<tr>
+<td>Ching Chung</td>
+<td>05:53</td>
+<td>05:28</td>
+<td>01:33</td>
+<td>01:01</td>
+</tr>
+<tr>
+<td>Kei Lun</td>
+<td>05:55</td>
+<td>-</td>
+<td>01:35</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Siu Hong</td>
+<td>-</td>
+<td>05:26</td>
+<td>-</td>
+<td>00:59</td>
+</tr>
+</tbody>
+</table>
+<p>&nbsp;</p>
+						</div>				
+					</div>					
+					
+				
+					
+					
+					<div class="scheduleBox">
+						

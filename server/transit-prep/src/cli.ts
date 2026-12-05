@@ -1,5 +1,5 @@
 /**
- * transit-prep <acquire --plan|--execute|osm|receipts|validate|normalize|build|verify|publish [--dry-run|--execute]>
+ * transit-prep <acquire --plan|--execute|osm|receipts|validate|normalize|build|verify|publish [--dry-run|--execute]> [--region nyc|hk]
  *
  * Steps 1–5 of the GTFS pipeline. Data lives outside git under
  * TRANSIT_PREP_ROOT; every command writes an evidence record.
@@ -10,6 +10,10 @@ import { join } from "node:path";
 import { acquireExecute, acquirePlan, writeFetchLog } from "./acquire";
 import { buildGeneration, normalizeAll } from "./build";
 import { acquireOsm } from "./osm";
+import { acquireHk } from "./regions/hk/acquire";
+import { buildHkGeneration } from "./regions/hk/build";
+import { acquireHkOsm } from "./regions/hk/osm";
+import type { Region } from "./region";
 import { publishExecute, publishPlan } from "./publish";
 import { assembleReceipts, readReceipts } from "./receipts";
 import { requireRoot } from "./util";
@@ -29,10 +33,25 @@ async function main(): Promise<void> {
   const command = process.argv[2];
   const flag = process.argv[3];
   const valid = ["acquire", "osm", "receipts", "validate", "normalize", "build", "verify", "publish"];
+  // `--region hk` swaps the network and build steps; verify and publish read
+  // the region from the generation id. One TRANSIT_PREP_ROOT per city.
+  const regionAt = process.argv.indexOf("--region");
+  const region = (regionAt > 0 ? process.argv[regionAt + 1] : "nyc") as Region;
+  if (region !== "nyc" && region !== "hk") throw new Error("--region requires nyc|hk");
   if (!valid.includes(command ?? "")) {
-    throw new Error(`usage: transit-prep <${valid.join("|")}> [--plan|--dry-run|--execute|--only subway|bus|--update-baseline]`);
+    throw new Error(`usage: transit-prep <${valid.join("|")}> [--plan|--dry-run|--execute|--only subway|bus|--update-baseline] [--region nyc|hk]`);
   }
   let result: unknown;
+  if (region === "hk" && (command === "acquire" || command === "osm" || command === "build")) {
+    result =
+      command === "acquire" ? await acquireHk() : command === "osm" ? await acquireHkOsm() : await buildHkGeneration();
+    await evidence(`${command}-hk`, result);
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    return;
+  }
+  if (region === "hk" && command !== "verify" && command !== "publish") {
+    throw new Error(`${command} has no Hong Kong step (acquire, osm, build, verify, publish)`);
+  }
   if (command === "acquire" && flag === "--plan") {
     process.stdout.write(`${JSON.stringify(await acquirePlan(), null, 2)}\n`);
     return;

@@ -138,7 +138,7 @@ const osmDir = () => join(requireRoot(), "raw", "osm");
  * individually unreliable, and this runs rarely enough that politeness is
  * satisfied by not retrying a mirror that already answered.
  */
-async function overpass(query: string, label: string): Promise<{ body: string; endpoint: string }> {
+export async function overpass(query: string, label: string): Promise<{ body: string; endpoint: string }> {
   const failures: string[] = [];
   for (const endpoint of ENDPOINTS) {
     const controller = new AbortController();
@@ -179,7 +179,7 @@ async function overpass(query: string, label: string): Promise<{ body: string; e
  * this pipeline asks for, and "too busy" is an answer that changes minutes
  * later, not a verdict.
  */
-async function overpassPatiently(query: string, label: string): Promise<{ body: string; endpoint: string }> {
+export async function overpassPatiently(query: string, label: string): Promise<{ body: string; endpoint: string }> {
   for (let round = 1; ; round += 1) {
     try {
       const response = await overpass(query, label);
