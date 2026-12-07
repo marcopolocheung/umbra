@@ -39,7 +39,9 @@ canonical record of what was decided; the mock is not shipped.
   reels tab; every other tab keeps 408px. Tearing off closes the sidebar so the map gets its room, and
   docking reopens it; the panel still replaces the sidebar, so choosing another tab hides the window,
   and the sidebar's reels tab says where the panel went and offers to dock it. The header's button
-  floats/docks from the keyboard; the floating window's move and corner resize are pointer-only. The
+  floats/docks from the keyboard and hands focus to its counterpart; the docked header is sticky; the
+  floating window keeps below the desktop search bar (88px top inset); its move and corner resize are
+  pointer-only (44px grips under `pointer: coarse`). The
   window is portalled to `body` (outside the map, so the wheel never zooms it), hidden on phones and
   with `uiHidden`. Map overlays sit under the open sidebar at any width (#426, pre-M5).
 - **Verifying on this machine:** Chromium's libraries are in `~/.local/chromium-libs` (miniconda is

@@ -11,6 +11,8 @@ export interface Viewport {
 
 /** A floating window keeps at least this much of the viewport's edge clear. */
 export const VIEWPORT_MARGIN_PX = 8;
+/** ...and stays below the desktop search bar (16 px down, 56 px tall), so its header is never covered. */
+export const VIEWPORT_TOP_PX = 88;
 /** The shortest a floating window gets. */
 export const PANEL_MIN_HEIGHT = 240;
 /** The header dragged this far past the sidebar's edge tears the panel off. */
@@ -44,7 +46,7 @@ export function widthForKey(width: number, key: string, shift = false): number |
 }
 
 /** The tallest a window can be in this viewport. */
-const maxHeight = (vp: Viewport) => Math.max(PANEL_MIN_HEIGHT, vp.h - 2 * VIEWPORT_MARGIN_PX);
+const maxHeight = (vp: Viewport) => Math.max(PANEL_MIN_HEIGHT, vp.h - VIEWPORT_TOP_PX - VIEWPORT_MARGIN_PX);
 /** The widest a window can be in this viewport, never past the panel's own limit. */
 const maxWidth = (vp: Viewport) => Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, vp.w - 2 * VIEWPORT_MARGIN_PX));
 
@@ -56,7 +58,7 @@ export function clampRect(r: PanelRect, vp: Viewport): PanelRect {
   const w = Math.round(clamp(r.w, PANEL_MIN_WIDTH, maxWidth(vp)));
   const h = Math.round(clamp(r.h, PANEL_MIN_HEIGHT, maxHeight(vp)));
   const x = Math.round(clamp(r.x, VIEWPORT_MARGIN_PX, Math.max(VIEWPORT_MARGIN_PX, vp.w - w - VIEWPORT_MARGIN_PX)));
-  const y = Math.round(clamp(r.y, VIEWPORT_MARGIN_PX, Math.max(VIEWPORT_MARGIN_PX, vp.h - h - VIEWPORT_MARGIN_PX)));
+  const y = Math.round(clamp(r.y, VIEWPORT_TOP_PX, Math.max(VIEWPORT_TOP_PX, vp.h - h - VIEWPORT_MARGIN_PX)));
   return { x, y, w, h };
 }
 
@@ -83,7 +85,7 @@ export function redocks(pointerX: number): boolean {
 }
 
 /** A floating window's height when it is first torn off: most of the viewport, at most 720 px. */
-const tornHeight = (vp: Viewport) => Math.min(720, vp.h - 2 * VIEWPORT_MARGIN_PX - 64);
+const tornHeight = (vp: Viewport) => Math.min(720, vp.h - VIEWPORT_TOP_PX - VIEWPORT_MARGIN_PX);
 
 /**
  * The window a tear-off makes: the docked width, with the header still under

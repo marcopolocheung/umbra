@@ -9,13 +9,14 @@ import {
   tearOffRect,
   tearsOff,
   VIEWPORT_MARGIN_PX,
+  VIEWPORT_TOP_PX,
   widthForKey,
 } from "../dock";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, type PanelRect } from "../storage";
 
 const VP = { w: 1280, h: 900 };
 const inside = (r: PanelRect, vp = VP) =>
-  r.x >= VIEWPORT_MARGIN_PX && r.y >= VIEWPORT_MARGIN_PX && r.x + r.w <= vp.w - VIEWPORT_MARGIN_PX && r.y + r.h <= vp.h - VIEWPORT_MARGIN_PX;
+  r.x >= VIEWPORT_MARGIN_PX && r.y >= VIEWPORT_TOP_PX && r.x + r.w <= vp.w - VIEWPORT_MARGIN_PX && r.y + r.h <= vp.h - VIEWPORT_MARGIN_PX;
 
 describe("widthForKey", () => {
   it("steps with the arrows, further with Shift, and stops at 360 and 640", () => {
@@ -35,13 +36,17 @@ describe("widthForKey", () => {
 });
 
 describe("clampRect", () => {
+  it("keeps a window's header below the desktop search bar", () => {
+    expect(clampRect({ x: 10, y: 10, w: 400, h: 400 }, VP).y).toBe(VIEWPORT_TOP_PX);
+  });
+
   it("leaves a window that fits alone", () => {
     const r = { x: 100, y: 120, w: 420, h: 500 };
     expect(clampRect(r, VP)).toEqual(r);
   });
 
   it("slides a window back inside from any edge without changing its size", () => {
-    for (const r of [{ x: -300, y: 50, w: 420, h: 500 }, { x: 1100, y: 700, w: 420, h: 500 }, { x: 400, y: -90, w: 420, h: 500 }]) {
+    for (const r of [{ x: -300, y: 150, w: 420, h: 500 }, { x: 1100, y: 700, w: 420, h: 500 }, { x: 400, y: -90, w: 420, h: 500 }]) {
       const c = clampRect(r, VP);
       expect(inside(c)).toBe(true);
       expect([c.w, c.h]).toEqual([420, 500]);
@@ -52,7 +57,7 @@ describe("clampRect", () => {
     expect(clampRect({ x: 10, y: 10, w: 100, h: 50 }, VP)).toMatchObject({ w: PANEL_MIN_WIDTH, h: PANEL_MIN_HEIGHT });
     const big = clampRect({ x: 0, y: 0, w: 2000, h: 2000 }, VP);
     expect(big.w).toBe(PANEL_MAX_WIDTH);
-    expect(big.h).toBe(VP.h - 2 * VIEWPORT_MARGIN_PX);
+    expect(big.h).toBe(VP.h - VIEWPORT_TOP_PX - VIEWPORT_MARGIN_PX);
     expect(inside(big)).toBe(true);
   });
 

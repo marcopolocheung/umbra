@@ -148,6 +148,14 @@ for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
     await expect(sidebar).not.toBeInViewport();
     await shoot(page, `desktop-${theme}-floating`);
 
+    // Reopened while it floats, the sidebar says where the panel went and offers to dock it.
+    await page.getByRole("button", { name: "Open panel" }).click();
+    await expect(page.getByText("Saved reels are floating over the map.")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Dock them here" })).toBeInViewport();
+    await shoot(page, `desktop-${theme}-floating-note`);
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(sidebar).not.toBeInViewport();
+
     // Moved and resized, it stays on screen, and the window is remembered.
     const wb = await win.boundingBox();
     const corner = page.locator(".umbra-dock-corner");

@@ -923,6 +923,8 @@ body {
     touch-action: none;
   }
   .umbra-dock-header:active { cursor: grabbing; }
+  /* Docked, it stays at the top of the sidebar's scroller, so the tear-off handle and the float button never scroll away. */
+  .umbra-dock-header--docked { position: sticky; top: 0; z-index: 2; background: var(--color-directions-ground); }
   .umbra-dock-header__grip { color: var(--color-ink-muted); font-size: 1.25rem; }
   .umbra-dock-header__title {
     flex: 1;
@@ -953,10 +955,23 @@ body {
     cursor: col-resize;
     touch-action: none;
   }
-  .umbra-dock-separator::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0.25rem; width: 0.25rem; }
+  /* Its bar sits just inside the edge, a panel-coloured gap from the sidebar's rule and hard shadow,
+     so hover and focus read as their own line rather than thickening the edge. */
+  .umbra-dock-separator::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 0.25rem; }
   .umbra-dock-separator:hover::after,
   .umbra-dock-separator:focus-visible::after { background: var(--color-ink); }
   .umbra-dock-separator:focus-visible { outline: none; }
+  .umbra-dock-separator:focus-visible::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -1.25rem;
+    width: 1.25rem;
+    height: 2.75rem;
+    margin-top: -1.375rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-panel);
+  }
   /* Desktop only: the sidebar it tears off from is hidden on phones, where the sheet holds the panel. */
   .umbra-dock-window {
     position: fixed;
@@ -970,6 +985,12 @@ body {
   }
   @media (min-width: 768px) {
     .umbra-dock-window { display: flex; }
+  }
+  /* A tablet at desktop width: full 44px grips for a finger. */
+  @media (pointer: coarse) {
+    .umbra-dock-separator { right: -1.375rem; width: 2.75rem; }
+    .umbra-dock-separator::after { left: 1rem; }
+    .umbra-dock-corner { width: 2.75rem; height: 2.75rem; }
   }
   .umbra-dock-corner {
     position: absolute;

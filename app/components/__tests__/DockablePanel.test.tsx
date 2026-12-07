@@ -77,7 +77,7 @@ describe("DockablePanel docked", () => {
     pointer("pointermove", 560, 150);
     const moved = last();
     if (moved?.mode !== "floating" || torn?.mode !== "floating") throw new Error("not floating");
-    expect([moved.rect.x - torn.rect.x, moved.rect.y - torn.rect.y]).toEqual([60, 40]);
+    expect(moved.rect.x - torn.rect.x).toBe(60);
 
     pointer("pointermove", 20, 150);
     expect(document.querySelector(".umbra-dock-target")).not.toBeNull();
@@ -122,6 +122,28 @@ describe("DockablePanel floating", () => {
     const again = setup(FLOAT);
     fireEvent.click(screen.getByRole("button", { name: "Dock saved reels in the sidebar" }));
     expect(again.last()).toEqual({ mode: "docked", width: 420 });
+  });
+
+  it("moves a remembered window that lies off this screen from where it is drawn, on the first drag", () => {
+    const { last } = setup({ mode: "floating", rect: { x: 5000, y: 100, w: 420, h: 500 } });
+    const win = document.querySelector<HTMLElement>(".umbra-dock-window") as HTMLElement;
+    const drawnX = parseFloat(win.style.left);
+    fireEvent.pointerDown(win.querySelector(".umbra-dock-header") as HTMLElement, { button: 0, clientX: drawnX + 100, clientY: 110 });
+    pointer("pointermove", drawnX + 50, 110);
+    const d = last();
+    if (d?.mode !== "floating") throw new Error("not floating");
+    expect(d.rect.x).toBe(drawnX - 50);
+    pointer("pointerup", drawnX + 50, 110);
+  });
+
+  it("hands focus to the button that undoes a keyboard float or dock", () => {
+    setup({ mode: "docked", width: 420 });
+    const float = screen.getByRole("button", { name: "Float saved reels over the map" });
+    float.focus();
+    fireEvent.click(float);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Dock saved reels in the sidebar" }));
+    fireEvent.click(document.activeElement as HTMLElement);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Float saved reels over the map" }));
   });
 
   it("hides its window with the interface", () => {

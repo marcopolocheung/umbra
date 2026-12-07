@@ -73,6 +73,19 @@ export default function DockablePanel({
   const [nearEdge, setNearEdge] = useState(false);
   const [vp, setVp] = useState<Viewport>(viewport);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // After a float or dock from the keyboard, focus lands on the button that undoes it, wherever it now is.
+  const focusSwitch = useRef(false);
+  const switchButton = useRef<HTMLButtonElement | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refocus when the mode changes, not on every render
+  useEffect(() => {
+    if (!focusSwitch.current) return;
+    focusSwitch.current = false;
+    switchButton.current?.focus();
+  }, [dock.mode]);
+  const switchTo = (next: PanelDock) => {
+    focusSwitch.current = true;
+    onDockChange(next);
+  };
 
   useEffect(() => {
     const onResize = () => setVp(viewport());
@@ -107,13 +120,15 @@ export default function DockablePanel({
       } else if ((g.kind === "move" || g.kind === "corner") && d.mode === "floating") {
         const dx = event.clientX - g.lastX;
         const dy = event.clientY - g.lastY;
+        // Start from the window as drawn: a remembered one may lie off this (smaller) screen.
+        const from = clampRect(d.rect, viewport());
         const rect =
           g.kind === "move"
-            ? moveRect(d.rect, dx, dy, viewport())
-            : resizeRect(d.rect, dx, dy, viewport());
+            ? moveRect(from, dx, dy, viewport())
+            : resizeRect(from, dx, dy, viewport());
         // Track the pointer through what the window actually did, so a clamped edge doesn't build up slack.
-        g.lastX += g.kind === "move" ? rect.x - d.rect.x : rect.w - d.rect.w;
-        g.lastY += g.kind === "move" ? rect.y - d.rect.y : rect.h - d.rect.h;
+        g.lastX += g.kind === "move" ? rect.x - from.x : rect.w - from.w;
+        g.lastY += g.kind === "move" ? rect.y - from.y : rect.h - from.h;
         onDockChange({ mode: "floating", rect });
         if (g.kind === "move") setNearEdge(redocks(event.clientX));
       }
@@ -155,7 +170,7 @@ export default function DockablePanel({
 
   const header = (floating: boolean) => (
     <div
-      className="umbra-dock-header"
+      className={`umbra-dock-header${floating ? "" : " umbra-dock-header--docked"}`}
       onPointerDown={(event) => {
         const box = event.currentTarget.getBoundingClientRect();
         if (floating) begin(event, { kind: "move", lastX: event.clientX, lastY: event.clientY });
@@ -175,6 +190,7 @@ export default function DockablePanel({
       </span>
       <span className="umbra-dock-header__title">{title}</span>
       <button
+        ref={switchButton}
         type="button"
         className="umbra-dock-header__button"
         aria-label={
@@ -185,8 +201,8 @@ export default function DockablePanel({
         title={floating ? "Dock in the sidebar" : "Float over the map"}
         onClick={() =>
           dock.mode === "floating"
-            ? onDockChange({ mode: "docked", width: clampPanelWidth(dock.rect.w) })
-            : onDockChange({ mode: "floating", rect: floatRect(dock.width, viewport()) })
+            ? switchTo({ mode: "docked", width: clampPanelWidth(dock.rect.w) })
+            : switchTo({ mode: "floating", rect: floatRect(dock.width, viewport()) })
         }
       >
         <span className="material-symbols-outlined" aria-hidden="true">
@@ -234,7 +250,7 @@ export default function DockablePanel({
         <button
           type="button"
           className="umbra-dock-away__button"
-          onClick={() => onDockChange({ mode: "docked", width: clampPanelWidth(dock.rect.w) })}
+          onClick={() => switchTo({ mode: "docked", width: clampPanelWidth(dock.rect.w) })}
         >
           Dock them here
         </button>
