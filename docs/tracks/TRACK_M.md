@@ -18,7 +18,7 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Active checkpoint:** M4 in review (branch `feat/m4-street-physics`). Next: **M5**, after M4 merges. Merged: M0 #419, M1 #420, M2 #421, M3 #422.
+- **Active checkpoint:** M4 in review (#425, branch `feat/m4-street-physics`). Next: **M5**, after M4 merges. Merged: M0 #419, M1 #420, M2 #421, M3 #422.
 - **M3 review debt, paid in M4's first commit:** M3 shipped without `interface-reviewer` or the cold
   verifier; both ran on main before M4. Fixed: the OpenStreetMap credit line, area-pin hairline, 44px
   spacing on an opened count (rings sized by chord), toggle alignment, threads to drawn pins, a selected
