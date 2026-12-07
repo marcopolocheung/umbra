@@ -29,7 +29,7 @@ for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
     await page.goto(IDLE_URL);
 
     await page.getByRole("button", { name: "Reopen trip panel" }).click();
-    await page.getByRole("button", { name: "Saved reels" }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Saved reels", exact: true }).filter({ visible: true }).click();
     const panel = page.getByRole("region", { name: "Saved reels" }).filter({ visible: true });
     await expect(panel.getByRole("heading", { name: "Saved in Hong Kong" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Go to Hong Kong" })).toBeVisible();

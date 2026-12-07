@@ -16,6 +16,9 @@ interface FloatingMapControlsProps {
   /** Deprecated compatibility props; rain has no intensity slider. */
   rainIntensity?: number;
   onRainIntensityChange?: (v: number) => void;
+  /** Track M: shows the saved reel places over the map. Absent keeps the control out. */
+  reelsOn?: boolean;
+  onReelsToggle?: () => void;
 }
 
 export default function FloatingMapControls({
@@ -28,6 +31,8 @@ export default function FloatingMapControls({
   onRainModeChange,
   rainIntensity: _rainIntensity = 5,
   onRainIntensityChange: _onRainIntensityChange,
+  reelsOn = false,
+  onReelsToggle,
 }: FloatingMapControlsProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -54,6 +59,24 @@ export default function FloatingMapControls({
       </button>
 
       <div className="hidden md:block h-px w-8 bg-rule-strong self-center my-1" />
+
+      {/* Saved reels (Track M): on phones too, above the sun/rain switch. */}
+      {onReelsToggle && (
+        <button
+          type="button"
+          onClick={onReelsToggle}
+          aria-pressed={reelsOn}
+          aria-label={reelsOn ? "Hide saved reels" : "Show saved reels"}
+          title={reelsOn ? "Hide saved reels" : "Show saved reels"}
+          className={`flex w-12 h-12 self-center shadow-hard-2 items-center justify-center transition-colors ${
+            reelsOn ? "bg-ink text-on-ink" : "bg-panel text-ink-muted hover:text-ink"
+          }`}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true" style={reelsOn ? { fontVariationSettings: "'FILL' 1" } : undefined}>
+            bookmarks
+          </span>
+        </button>
+      )}
 
       {/* On a phone this column is only the sun/rain switch, stacked vertically
           (#162): zoom is pinch, locate lives in the search pill and share rides

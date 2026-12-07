@@ -18,7 +18,7 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Active checkpoint:** M2 in review (#421, branch `feat/m2-reel-panel`). Next: **M3**, after #421 merges. M0 merged as #419, M1 as #420.
+- **Active checkpoint:** M3 in review (#422, branch `feat/m3-reel-layer`). Next: **M4**, after #422 merges. Merged: M0 #419, M1 #420, M2 #421.
 - Data exists outside the repo (`~/hk-map/src/data.json`, built 2026-12-07): 107 reels →
   115 places with category, territory, district, neighbourhood, coordinates and their
   precision, nearest MTR station, time to allow, best time, nearby saved places, reel links,

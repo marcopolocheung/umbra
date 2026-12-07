@@ -58,6 +58,7 @@ import { loadShadowCurrent, shadowApiBase, type ShadowCurrent } from "./lib/shad
 const MapView = lazy(() => import("./components/MapView"));
 // Track M: the reel directory and its dataset load on first open, never with the app.
 const ReelPanel = lazy(() => import("./components/ReelPanel"));
+const ReelLayer = lazy(() => import("./components/ReelLayer"));
 const SHADOW_LEGEND_STORAGE_KEY = "umbra:shadowLegendDismissed";
 
 function readShadowLegendDismissed(): boolean {
@@ -750,6 +751,14 @@ export default function Home() {
     setMenuOpen(true);
     setBottomSheetSnap("mid");
   };
+  // A pin opens its entry in the panel (sidebar on desktop, sheet on a phone).
+  const handleReelPinSelect = (key: string) => {
+    reels.select(key);
+    setSidebarOpen(true);
+    setActiveTab("reels");
+    setMenuOpen(true);
+    setBottomSheetSnap("mid");
+  };
   const handleCloseReels = () => setActiveTab(phase === "DIRECTIONS" || phase === "NAVIGATING" ? "directions" : "map");
   // The camera moves through the map itself: `jumpTo` would also reset the selected time.
   const handleReelFlyTo = useCallback((place: ReelPlace) => {
@@ -1437,6 +1446,12 @@ export default function Home() {
   // -- Map overlays --
   const mapOverlays = (
     <>
+      {/* First, so every other overlay layers above the pins. */}
+      {reels.on && (
+        <Suspense fallback={null}>
+          <ReelLayer mapRef={mapRef} ready={mapCenter !== null} selectedKey={reels.selectedKey} onSelect={handleReelPinSelect} hidePeek={uiHidden} />
+        </Suspense>
+      )}
       {/* Mobile floating search — hidden while directions own the phone: the
           pill would otherwise sit half over the sheet's planning form, reading
           as if the search had slid open over the navigation card (U4). It
@@ -1522,6 +1537,8 @@ export default function Home() {
             shareStatus={shareStatus}
             rainMode={rainMode}
             onRainModeChange={handleRainModeChange}
+            reelsOn={reels.on}
+            onReelsToggle={reels.toggle}
           />
         </div>
       )}

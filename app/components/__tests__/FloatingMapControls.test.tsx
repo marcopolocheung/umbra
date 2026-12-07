@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type * as maplibregl from "maplibre-gl";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Tilt3DButton } from "../FloatingMapControls";
+import FloatingMapControls, { Tilt3DButton } from "../FloatingMapControls";
 
 /**
  * There is no `setupFiles` in vitest.config.ts, so unmounting is this file's job.
@@ -82,5 +82,25 @@ describe("FloatingMapControls — 2D/3D toggle", () => {
     renderControls(null, 0);
 
     expect(() => fireEvent.click(screen.getByLabelText("Tilt to 3D map"))).not.toThrow();
+  });
+});
+
+describe("FloatingMapControls — saved reels switch (Track M)", () => {
+  const mapRef = { current: null as maplibregl.Map | null };
+
+  it("is absent unless the page offers it", () => {
+    render(<FloatingMapControls mapRef={mapRef} onLocateMe={vi.fn()} isLocating={false} />);
+    expect(screen.queryByRole("button", { name: /saved reels/ })).toBeNull();
+  });
+
+  it("says whether the pins are showing and flips them", () => {
+    const onReelsToggle = vi.fn();
+    const { rerender } = render(<FloatingMapControls mapRef={mapRef} onLocateMe={vi.fn()} isLocating={false} reelsOn={false} onReelsToggle={onReelsToggle} />);
+    const off = screen.getByRole("button", { name: "Show saved reels" });
+    expect(off.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(off);
+    expect(onReelsToggle).toHaveBeenCalledTimes(1);
+    rerender(<FloatingMapControls mapRef={mapRef} onLocateMe={vi.fn()} isLocating={false} reelsOn onReelsToggle={onReelsToggle} />);
+    expect(screen.getByRole("button", { name: "Hide saved reels" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
