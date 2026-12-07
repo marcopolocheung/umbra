@@ -490,7 +490,7 @@ pleasant meeting point; minimizing the *worst* individual burden is arguably fai
 average — expose the tradeoff), **Shadow Chase** (an outing that reorders as the sun moves;
 lawful paths only, never reward unsafe crossings).
 
-### Owner-requested — Track M, saved places *(added 2026-12-07)*
+### Owner-requested — Track M, reel map *(added 2026-12-07)*
 
 A layer of the owner's saved Hong Kong places, with a guidebook directory and entry, switched
 on over whatever is drawn. It passes the first question through one button: every entry's

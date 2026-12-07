@@ -1,4 +1,4 @@
-# Track M — Saved places
+# Track M — Reel map
 
 > **Charter:** put the places a person has saved (to start, the owner's 115 Hong Kong places
 > from 107 saved short videos) on Umbra's map as a layer they can switch on over whatever else
@@ -72,14 +72,14 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Contracts
 
-- **Data:** `app/lib/savedPlaces/data/hk-places.json`, dynamic-imported on first use. Shape:
+- **Data:** `app/lib/reelPlaces/data/hk-places.json`, dynamic-imported on first use. Shape:
   `{ reels: Reel[], places: Record<string, Place> }`, where a `Place` has `key, name, cat,
   hood, district, region, addr, lat, lng, prec ("exact"|"street"|"area"), geo
   ("osm"|"estimate"), mtr, mtrM, walkMin, mins, best, note, reels: number[], nearby:
   [key, metres][]`, and a `Reel` has `n, title, kind, about, url, places: string[],
   unlocated: string[], tips, until, ended`. Provenance and licences in
-  `app/lib/savedPlaces/data/README.md`.
-- **Hook:** `useSavedPlaces()` in `app/hooks/`, composed by `page.tsx`. Owns: `on` (persisted),
+  `app/lib/reelPlaces/data/README.md`.
+- **Hook:** `useReelPlaces()` in `app/hooks/`, composed by `page.tsx`. Owns: `on` (persisted),
   `selectedKey`, `view` (`"directory" | "entry"`), `dock` (`{mode:"docked", width} |
   {mode:"floating", rect}`, persisted), `query`, `inViewOnly`. Hover, open count and drag
   offsets are local UI state in the layer.
@@ -90,8 +90,8 @@ canonical record of what was decided; the mock is not shipped.
 
 ### M1 — Data, pure logic, hook, tokens
 
-No UI. `app/lib/savedPlaces/{types,categories,layout}.ts`, the JSON and its README,
-`loadSavedPlaces()`, `useSavedPlaces`, and the ink roles in `globals.css`.
+No UI. `app/lib/reelPlaces/{types,categories,layout}.ts`, the JSON and its README,
+`loadSavedPlaces()`, `useReelPlaces`, and the ink roles in `globals.css`.
 
 - `cluster(points, radiusPx)`: no point joins a cluster whose centre is farther than the radius.
 - `ringSlots(n, gap, startBearing)`: two rings past 12; members map to slots by bearing, so a
@@ -99,13 +99,13 @@ No UI. `app/lib/savedPlaces/{types,categories,layout}.ts`, the JSON and its READ
 - `makeRoom(center, clearRadius, others)`: no neighbour is left inside the clear radius.
 - `collideStep(bodies, minDist, draggedKey)`: converges to no overlap; the dragged body never
   moves.
-- The hook toggles, persists through the `umbra:` storage prefix and restores.
+- The hook toggles, persists under `umbra:reelLayer` / `umbra:reelPanel` and restores. ("Saved places" and `umbra:savedPlaces` already belong to SearchBar's starred search results, so this track says "reels" in code.)
 - A schema test: every place has a known category and region, coordinates inside
   `CITIES.hk.bounds`, and every reel's places exist.
 
 ### M2 — Places panel in the sidebar and phone sheet
 
-A `places` SideNav tab with the station rail; `SavedPlacesPanel` (lazy) with a Directory |
+A `reels` SideNav tab with the station rail; `ReelPanel` (lazy) with a Directory |
 Entry tablist. Directory: territory chapters, neighbourhood headings, rows of bullet, name, dot
 leader and reel number; search; "List only what's in view". Entry: the guidebook-entry
 structure of `PlaceDetail`, precision caption, facts in the numeric face, reel tabs, the
@@ -116,12 +116,12 @@ directory says where the places are and offers to go there.
 
 ### M3 — Toggle and pin layer
 
-The map-control button (`aria-pressed`, 44px, phone and desktop). `SavedPlacesLayer` (lazy) in
+The map-control button (`aria-pressed`, 44px, phone and desktop). `ReelLayer` (lazy) in
 `mapOverlays`, re-projected on map `move`: pins with a ≥44px hit area; counts with a colour
 ring below zoom 15; Make room on tap; hover preview that leaves with the pointer; click opens
 the Entry; dotted threads to the selected place's multi-venue siblings; an OpenStreetMap
 attribution line while on. `uiHidden` hides the panel and preview, not the pins. Adds
-`e2e/savedPlaces.spec.ts` on the synthetic basemap.
+`e2e/reelMap.spec.ts` on the synthetic basemap.
 
 ### M4 — Street-zoom physics
 
