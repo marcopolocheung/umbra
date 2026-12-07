@@ -65,6 +65,8 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
       });
     };
     const userMove = (event: { originalEvent?: unknown }) => {
+      // A pin can merge into a count under a still pointer, which never fires its pointerleave.
+      setHoverKey(null);
       if (event.originalEvent) setOpenId(null);
     };
     const close = () => setOpenId(null);
@@ -112,18 +114,19 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
   if (!view || !data) return null;
   const { layer, at, w } = view;
 
-  // Dotted threads from the selected place to the other places its reels name.
+  const drawnAt = new Map<string, { x: number; y: number }>();
+  for (const s of layer.singles) drawnAt.set(s.key, s);
+  for (const p of layer.fan?.pins ?? []) drawnAt.set(p.key, p);
+  for (const c of layer.counts) for (const m of c.members) drawnAt.set(m.key, c);
+
+  // Dotted threads from the selected place to the other places its reels name, wherever each is drawn.
   const threads = selectedKey
     ? data.places[selectedKey]?.reels.flatMap((n) => {
         const reel = data.reels.find((r) => r.n === n);
         if (!reel || reel.places.length < 2) return [];
-        return [reel.places.map((k) => at.get(k)).filter((q): q is { x: number; y: number } => Boolean(q))];
+        return [reel.places.map((k) => drawnAt.get(k) ?? at.get(k)).filter((q): q is { x: number; y: number } => Boolean(q))];
       }) ?? []
     : [];
-
-  const drawnAt = new Map<string, { x: number; y: number }>();
-  for (const s of layer.singles) drawnAt.set(s.key, s);
-  for (const p of layer.fan?.pins ?? []) drawnAt.set(p.key, p);
   const peek = !hidePeek && hoverKey ? data.places[hoverKey] : null;
   const peekAt = hoverKey ? drawnAt.get(hoverKey) : undefined;
 
@@ -195,9 +198,11 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
         <div className="umbra-reel-peek" style={peekAt.x > w - 280 ? { right: w - peekAt.x + 28, top: peekAt.y } : { left: peekAt.x + 28, top: peekAt.y }} aria-hidden="true">
           <span className="umbra-kicker">{REEL_CATEGORIES[peek.cat].label} · {peek.hood}</span>
           <strong className="umbra-reel-peek__name">{peek.name}</strong>
-          <span className="umbra-reel-peek__hint">Tap for the entry</span>
+          <span className="umbra-reel-peek__hint">Click for the entry</span>
         </div>
       )}
+
+      <p className="umbra-reel-credit">Places © OpenStreetMap contributors</p>
     </div>
   );
 }

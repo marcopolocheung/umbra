@@ -94,6 +94,29 @@ describe("ReelLayer", () => {
     expect(document.querySelector(".umbra-reel-clear")).toBeNull();
   });
 
+  it("credits OpenStreetMap while the layer is on", async () => {
+    await renderLayer(17);
+    expect(screen.getByText("Places © OpenStreetMap contributors")).toBeTruthy();
+  });
+
+  it("drops a hover when the camera moves, so a pin that merged away can't bring its preview back", async () => {
+    const { map } = await renderLayer(17);
+    fireEvent.pointerEnter(screen.getByRole("button", { name: `${KUNG_WO.name}, Cafe & dessert` }), { pointerType: "mouse" });
+    expect(document.querySelector(".umbra-reel-peek")).not.toBeNull();
+    act(() => map.fire("movestart", {}));
+    expect(document.querySelector(".umbra-reel-peek")).toBeNull();
+  });
+
+  it("ends a thread at the count a sibling is drawn in, not at an empty spot", async () => {
+    await renderLayer(13, { selectedKey: "bakehouse" });
+    const ends = new Set([...document.querySelectorAll(".umbra-reel-thread")].flatMap((t) => (t.getAttribute("points") ?? "").split(" ")));
+    const drawn = new Set(
+      [...document.querySelectorAll<HTMLElement>(".umbra-reel-pin, .umbra-reel-count")].map((el) => `${parseFloat(el.style.left)},${parseFloat(el.style.top)}`),
+    );
+    expect(ends.size).toBeGreaterThan(0);
+    for (const end of ends) expect(drawn.has(end)).toBe(true);
+  });
+
   it("threads the selected place to the other places its reels name", async () => {
     // Bakehouse is in two multi-place reels (#3 and #25).
     await renderLayer(13, { selectedKey: "bakehouse" });

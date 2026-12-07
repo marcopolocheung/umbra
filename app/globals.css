@@ -260,6 +260,8 @@
      follow the basemap (R4b), so these use the map's route ink, not the UI's. */
   --shadow-reel-pin: 0 0 0 1px var(--color-map-route), 2px 2px 0 var(--color-map-route);
   --shadow-reel-pin-lift: 0 0 0 1px var(--color-map-route), 4px 4px 0 var(--color-map-route);
+  /* A neighbourhood-only pin has no shadow, only this hairline outside its dashed ring, so its edge holds where the ink is pale on the ground. */
+  --shadow-reel-hairline: 0 0 0 1px var(--color-map-route);
   /* The same hard shadow for a clipped map marker, which a box-shadow would lose. */
   --filter-map-marker: drop-shadow(var(--shadow-map-marker));
   --radius: 4px;
@@ -816,10 +818,12 @@ body {
     pointer-events: auto;
     cursor: pointer;
   }
-  .umbra-reel-pin__dot { border-color: var(--color-map-casing); box-shadow: var(--shadow-reel-pin); transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp); }
-  .umbra-reel-pin__dot.umbra-reel-bullet--area { border-color: var(--reel-fill); background: var(--color-map-casing); color: var(--color-map-route); box-shadow: none; }
+  .umbra-reel-pin__dot { border-color: var(--color-map-casing); box-shadow: var(--shadow-reel-pin); }
+  .umbra-reel-pin__dot.umbra-reel-bullet--area { border-color: var(--reel-fill); background: var(--color-map-casing); color: var(--color-map-route); box-shadow: var(--shadow-reel-hairline); }
   .umbra-reel-pin:hover .umbra-reel-pin__dot,
   .umbra-reel-pin.is-selected .umbra-reel-pin__dot { transform: translate(-2px, -2px); box-shadow: var(--shadow-reel-pin-lift); }
+  /* Selected also takes a ring, so it reads without a hover to compare against (phones). */
+  .umbra-reel-pin.is-selected .umbra-reel-pin__dot { outline: 2px solid var(--color-map-route); outline-offset: 2px; }
   .umbra-reel-pin.is-selected { z-index: 2; }
   .umbra-reel-count {
     position: absolute;
@@ -835,7 +839,6 @@ body {
     box-shadow: var(--shadow-reel-pin);
     pointer-events: auto;
     cursor: pointer;
-    transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp);
   }
   .umbra-reel-count > span {
     display: grid;
@@ -851,6 +854,20 @@ body {
     font-variant-numeric: tabular-nums;
   }
   .umbra-reel-count:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-reel-pin-lift); }
+  /* Credit for the places matched through OpenStreetMap, on a plate while the layer is on. */
+  .umbra-reel-credit {
+    position: absolute;
+    top: 5rem;
+    left: 0.75rem;
+    padding: 0.125rem 0.375rem;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-size: var(--text-caption);
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .umbra-reel-credit { top: 1rem; left: auto; right: 1rem; }
+  }
   .umbra-reel-zoom {
     position: absolute;
     min-height: 2.75rem;
@@ -1020,5 +1037,7 @@ body {
     to { mask-image: url("/ink-reveal-mask.svg"); mask-size: 130% 100%; mask-repeat: no-repeat; }
   }
   .umbra-stamp { animation: umbra-stamp var(--duration-stamp) var(--ease-stamp) backwards; }
+  .umbra-reel-pin__dot { transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp); }
+  .umbra-reel-count { transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp); }
   .umbra-ink-reveal { animation: umbra-ink-reveal var(--duration-stamp-slow) linear backwards; }
 }

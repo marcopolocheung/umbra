@@ -45,7 +45,20 @@ for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
     await pin.click();
     const panel = page.getByRole("region", { name: "Saved reels" }).filter({ visible: true });
     await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
+    await expect(page.getByText("Places © OpenStreetMap contributors")).toBeVisible();
     await shoot(page, `desktop-${theme}-selected`);
+
+    // With the interface hidden the pins stay, and a tap on one keeps the panel hidden until it's shown again.
+    // (The open sidebar covers the focus toggle on desktop, so close it first.)
+    const heading = panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" });
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(heading).not.toBeInViewport();
+    await page.getByRole("button", { name: "Hide interface" }).click();
+    await pin.click();
+    await page.waitForTimeout(400);
+    await expect(heading).not.toBeInViewport();
+    await page.getByRole("button", { name: "Show interface" }).click();
+    await expect(heading).toBeInViewport();
   });
 }
 

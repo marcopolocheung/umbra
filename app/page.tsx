@@ -1815,7 +1815,8 @@ export default function Home() {
       <AppShell
         mapRef={mapRef}
         sidebar={desktopSidebar}
-        sidebarOpen={sidebarOpen}
+        // Hiding the interface hides the reel panel too; the pins stay (Track M).
+        sidebarOpen={sidebarOpen && !(uiHidden && activeTab === "reels")}
         onSidebarToggle={handleSidebarToggle}
         map={
           <Suspense fallback={null}>
