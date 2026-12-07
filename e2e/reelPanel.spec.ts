@@ -34,7 +34,15 @@ for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
     await expect(panel.getByRole("heading", { name: "Saved in Hong Kong" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Go to Hong Kong" })).toBeVisible();
     await expect(page.getByRole("scrollbar", { name: "Reel directory sections" }).filter({ visible: true })).toBeVisible();
+    // A phone mounts the panel twice (hidden sidebar, sheet): their hatch patterns must not share ids.
+    const ids = await page.locator("pattern").evaluateAll((ps) => ps.map((p) => p.id));
+    expect(ids.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(ids).size).toBe(ids.length);
     await shoot(page, `phone-${theme}-directory`);
+    if (SHOTS) {
+      await panel.getByRole("region", { name: "Kowloon" }).locator("h3").scrollIntoViewIfNeeded();
+      await shoot(page, `phone-${theme}-directory-hatch`);
+    }
 
     await panel.getByRole("button", { name: /Kung Wo Beancurd Factory/ }).click();
     await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
@@ -108,8 +116,11 @@ test("the directory heads each territory with the hatch the map draws for it zoo
   for (const [region, key] of [["Hong Kong Island", "hki"], ["Kowloon", "kln"], ["New Territories", "nt"], ["Lantau & Islands", "lan"]] as const) {
     const swatch = panel.getByRole("region", { name: region }).locator("h3 svg");
     await expect(swatch).toBeVisible();
-    await expect(swatch.locator("rect")).toHaveAttribute("fill", `url(#reel-directory-hatch-${key})`);
+    await expect(swatch.locator("rect")).toHaveAttribute("fill", new RegExp(`^url\\(#reel-directory-hatch.*-${key}\\)$`));
   }
+  // Every hatch pattern id is unique, so no swatch can point into a hidden copy of the panel.
+  const ids = await page.locator("pattern").evaluateAll((ps) => ps.map((p) => p.id));
+  expect(new Set(ids).size).toBe(ids.length);
   // The same hatch on the map, once the layer is on.
   await page.getByRole("button", { name: "Show saved reels" }).filter({ visible: true }).click();
   await expect(page.locator(".umbra-reel-territories path[fill='url(#reel-hatch-kln)']")).toHaveCount(1);

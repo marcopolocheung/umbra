@@ -164,6 +164,26 @@ describe("ReelLayer territories and key (M6)", () => {
     expect(key.querySelectorAll(".umbra-reel-bullet")).toHaveLength(8);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "Map key" })).toBeNull();
+    // A press elsewhere (the map, on a phone) closes it too; one inside doesn't.
+    fireEvent.click(button);
+    fireEvent.pointerDown(screen.getByRole("region", { name: "Map key" }));
+    expect(screen.getByRole("region", { name: "Map key" })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("region", { name: "Map key" })).toBeNull();
+  });
+
+  it("anchors the hatch to the map, so its lines pan with the land", async () => {
+    const { map } = await renderLayer(12);
+    await screen.findByText(/Districts: Home Affairs Department/);
+    const shift = () => document.querySelector("#reel-hatch-nt")?.getAttribute("patternTransform");
+    const before = shift();
+    const project = map.project;
+    map.project = ([lng, lat]: [number, number]) => {
+      const q = project([lng, lat]);
+      return { x: q.x + 3, y: q.y + 5 };
+    };
+    act(() => map.fire("move"));
+    await vi.waitFor(() => expect(shift()).not.toBe(before));
   });
 
   it("hides the key with the interface", async () => {

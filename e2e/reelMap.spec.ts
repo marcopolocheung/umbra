@@ -215,6 +215,24 @@ for (const phone of [false, true]) {
       await expect(key).toContainText("Lantau & Islands");
       await expect(key).toContainText("Neighbourhood only");
       await expect(key).toBeInViewport({ ratio: 1 });
+      // Nothing paints over the open key, the map controls included: it is the top element across its area.
+      const covered = await key.evaluate((plate) => {
+        const r = plate.getBoundingClientRect();
+        const misses: string[] = [];
+        for (const fx of [0.05, 0.5, 0.95])
+          for (const fy of [0.05, 0.5, 0.95]) {
+            const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+            if (!hit || !plate.contains(hit)) misses.push(`${fx},${fy}: ${hit?.className}`);
+          }
+        return misses;
+      });
+      expect(covered).toEqual([]);
+      if (phone) {
+        // The credit plate stays clear of the phone's control column.
+        const credit = await page.locator(".umbra-reel-credit").boundingBox();
+        const controls = await page.getByRole("button", { name: "Hide saved reels" }).filter({ visible: true }).boundingBox();
+        expect(credit!.x + credit!.width).toBeLessThan(controls!.x);
+      }
       await shoot(page, `${where}-${theme}-key`);
       await page.keyboard.press("Escape");
       await expect(key).toHaveCount(0);

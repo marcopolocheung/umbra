@@ -269,7 +269,8 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
               .join(""),
           }))
         : [];
-    return { at, layer: composeReelLayer(points, zoom, openId), w, fade, hatch };
+    const anchor = map.project([114.1, 22.3]);
+    return { at, layer: composeReelLayer(points, zoom, openId), w, fade, hatch, anchor };
   }, [map, data, ready, frame, openId, territories]);
 
   const zoomedOut = view !== null && view.fade > 0;
@@ -281,7 +282,7 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
   const physics = usePinPhysics(street && view ? view.layer.singles : null);
 
   if (!view || !data) return null;
-  const { layer, at, w, fade, hatch } = view;
+  const { layer, at, w, fade, hatch, anchor } = view;
 
   // Street-zoom singles drawn where the physics has them (dragged, shoved or springing home).
   const singles = layer.singles.map((s) => {
@@ -308,12 +309,12 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
   return (
     <div className="umbra-reel-layer">
       <svg className="umbra-reel-layer__ink" aria-hidden="true">
-        <HatchDefs prefix="reel-hatch" />
+        <HatchDefs prefix="reel-hatch" origin={anchor} />
         {/* Territory hatching, under everything the layer draws, gone by street zoom (M6). */}
         {hatch.length > 0 && (
           <g className="umbra-reel-territories" style={{ opacity: fade }}>
             {hatch.map((t) => (
-              <path key={t.key} d={t.d} fill={`url(#reel-hatch-${t.key})`} />
+              <path key={t.key} d={t.d} fill={`url(#reel-hatch-${t.key})`} fillRule="evenodd" />
             ))}
           </g>
         )}

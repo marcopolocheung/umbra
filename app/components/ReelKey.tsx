@@ -1,28 +1,37 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { REEL_CATEGORIES, REEL_CATEGORY_ORDER, REEL_TERRITORIES, REEL_TERRITORY_ORDER } from "../lib/reelPlaces/categories";
 import { HatchDefs } from "./ReelHatch";
 
 /**
  * The reel layer's compact key (M6): what each ink and letter means, which hatch
  * is which territory, and what the dashed ring says. A button opens it; the
- * button or Escape closes it.
+ * button, Escape or a press elsewhere closes it.
  */
 export default function ReelKey() {
   const [open, setOpen] = useState(false);
   const id = useId();
   const hatch = `reel-key-hatch${id.replace(/:/g, "")}`;
+  const root = useRef<HTMLDivElement>(null);
 
+  // Escape, or a press anywhere else (the map, on a phone), closes it.
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+    const onPress = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPress);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPress);
+    };
   }, [open]);
 
   return (
-    <div className="umbra-reel-key">
+    <div ref={root} className="umbra-reel-key">
       <button
         type="button"
         className="umbra-reel-key__button"

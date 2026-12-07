@@ -33,6 +33,7 @@ REGION = {
     "Kwun Tong": "Kowloon",
     "Islands": "Lantau & Islands",
 }
+NEW_TERRITORIES = {"Kwai Tsing", "Tsuen Wan", "Tuen Mun", "Yuen Long", "North", "Tai Po", "Sha Tin", "Sai Kung"}
 ORDER = ["Hong Kong Island", "Kowloon", "New Territories", "Lantau & Islands"]
 # ~40 m at Hong Kong's latitude, about 4 px at zoom 13, where the hatching starts to fade:
 # it keeps the file (and the outlines projected every camera frame) to a few thousand points.
@@ -74,6 +75,9 @@ def main(districts_path, coast_path, out_path):
         name = f["properties"]["District"].removesuffix(" District")
         districts.append((name, shape(f["geometry"]).buffer(0)))
     assert len(districts) == 18, len(districts)
+    # Every name must be one we know, so a renamed district can't fall silently into the New Territories.
+    unknown = {n for n, _ in districts} - set(REGION) - NEW_TERRITORIES
+    assert not unknown, unknown
 
     area = unary_union([g for _, g in districts])
     coast = []
