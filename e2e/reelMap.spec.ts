@@ -190,3 +190,25 @@ for (const phone of [false, true]) {
   }
 }
 
+test("with the panel torn off, a pin opens its entry in the window, and the wheel over the window scrolls it, not the map", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the layer");
+  await page.addInitScript(() =>
+    localStorage.setItem("umbra:reelPanel", JSON.stringify({ mode: "floating", rect: { x: 700, y: 120, w: 420, h: 520 } })),
+  );
+  await open(page, at(17));
+  await page.getByRole("button", { name: "Show saved reels" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: KUNG_WO }).click();
+  const win = page.locator(".umbra-dock-window");
+  await expect(win.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
+  await expect(page.locator("aside")).not.toBeInViewport();
+
+  const zoom = () => page.evaluate(() => new URL(location.href).searchParams.get("z"));
+  const before = await zoom();
+  const scroller = win.locator("#reel-window-scroll");
+  await page.mouse.move(900, 400);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.waitForTimeout(600);
+  expect(await zoom()).toBe(before);
+});
+

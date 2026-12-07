@@ -49,6 +49,7 @@ import { sunriseSunset } from "./lib/sunTimes";
 
 import { useAgent } from "./hooks/useAgent";
 import { useReelPlaces } from "./hooks/useReelPlaces";
+import type { PanelDock } from "./lib/reelPlaces/storage";
 import type { ReelPlace } from "./lib/reelPlaces/types";
 import { assistantPinId, type AssistantPin } from "./lib/agent/tools";
 import type { MapObject } from "./lib/agent/receipts";
@@ -59,6 +60,7 @@ const MapView = lazy(() => import("./components/MapView"));
 // Track M: the reel directory and its dataset load on first open, never with the app.
 const ReelPanel = lazy(() => import("./components/ReelPanel"));
 const ReelLayer = lazy(() => import("./components/ReelLayer"));
+const DockablePanel = lazy(() => import("./components/DockablePanel"));
 const SHADOW_LEGEND_STORAGE_KEY = "umbra:shadowLegendDismissed";
 
 function readShadowLegendDismissed(): boolean {
@@ -236,6 +238,7 @@ export default function Home() {
   const streetTypesDebug = streetTypesDebugEnabled(import.meta.env.DEV, import.meta.env.VITE_STREET_TYPES_DEBUG);
   const [showStreetTypes, setShowStreetTypes] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarResizing, setSidebarResizing] = useState(false);
   const [viewport, setViewport] = useState(() => ({
     x: typeof window === "undefined" ? 1280 : window.innerWidth,
     y: typeof window === "undefined" ? 900 : window.innerHeight,
@@ -746,7 +749,8 @@ export default function Home() {
   // -- Track M: saved reels. Choosing the panel never changes the phase, so a drawn route stays. --
   const reels = useReelPlaces();
   const handleOpenReels = () => {
-    setSidebarOpen(true);
+    // A torn-off panel opens where it floats, leaving the map its room.
+    if (reels.dock.mode === "docked") setSidebarOpen(true);
     setActiveTab("reels");
     setMenuOpen(true);
     setBottomSheetSnap("mid");
@@ -755,11 +759,21 @@ export default function Home() {
   // interface hidden the pins stay tappable but the panel stays shut (Track M).
   const handleReelPinSelect = (key: string) => {
     reels.select(key);
-    if (!uiHidden) setSidebarOpen(true);
+    if (!uiHidden && reels.dock.mode === "docked") setSidebarOpen(true);
     setActiveTab("reels");
     setMenuOpen(true);
     setBottomSheetSnap("mid");
   };
+  // Tearing the panel off gives the map the sidebar's room; docking it brings the sidebar back.
+  const handleReelDock = useCallback(
+    (next: PanelDock) => {
+      if (next.mode !== reels.dock.mode) setSidebarOpen(next.mode === "docked");
+      reels.setDock(next);
+    },
+    [reels.dock.mode, reels.setDock],
+  );
+  // The docked reel panel's own width; every other tab keeps the registered sidebar width.
+  const reelSidebarWidth = activeTab === "reels" && reels.dock.mode === "docked" ? reels.dock.width : undefined;
   const handleCloseReels = () => setActiveTab(phase === "DIRECTIONS" || phase === "NAVIGATING" ? "directions" : "map");
   // The camera moves through the map itself: `jumpTo` would also reset the selected time.
   const handleReelFlyTo = useCallback((place: ReelPlace) => {
@@ -1298,7 +1312,21 @@ export default function Home() {
 
   // -- Phase-aware sidebar content --
   const sidebarContent = (() => {
-    if (activeTab === "reels") return renderReelPanel(false);
+    if (activeTab === "reels")
+      return (
+        <Suspense fallback={null}>
+          <DockablePanel
+            dock={reels.dock}
+            onDockChange={handleReelDock}
+            onResizingChange={setSidebarResizing}
+            title="Saved reels"
+            railLabel="Reel directory sections"
+            hideWindow={uiHidden}
+          >
+            {renderReelPanel(false)}
+          </DockablePanel>
+        </Suspense>
+      );
     switch (phase) {
       case "PLACE_DETAIL":
         return selectedPlace ? (
@@ -1818,6 +1846,8 @@ export default function Home() {
         sidebar={desktopSidebar}
         sidebarOpen={sidebarOpen}
         onSidebarToggle={handleSidebarToggle}
+        sidebarWidth={reelSidebarWidth}
+        sidebarResizing={sidebarResizing}
         map={
           <Suspense fallback={null}>
             <MapView
@@ -1859,7 +1889,7 @@ export default function Home() {
 
       {/* Desktop search bar — rendered outside AppShell so it layers above the sidebar */}
       {!uiHidden && (
-        <div className="hidden md:block fixed top-4 left-4 z-50" style={{ width: "376px" }}>
+        <div className="hidden md:block fixed top-4 left-4 z-50" style={{ width: `${Math.min(376, (reelSidebarWidth ?? 408) - 32)}px` }}>
           <SearchBar
             onSelect={handleSearchSelect}
             mapCenter={mapCenter}
