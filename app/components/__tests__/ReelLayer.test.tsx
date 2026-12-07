@@ -126,6 +126,72 @@ describe("ReelLayer", () => {
   });
 });
 
+describe("ReelLayer territories and key (M6)", () => {
+  const hatch = () => document.querySelector<SVGGElement>(".umbra-reel-territories");
+
+  it("hatches the four territories under the pins zoomed out, and credits the district data", async () => {
+    await renderLayer(12);
+    await screen.findByText(/Districts: Home Affairs Department/);
+    const g = hatch();
+    expect(g?.querySelectorAll("path")).toHaveLength(4);
+    expect(g?.style.opacity).toBe("1");
+    const fills = [...(g?.querySelectorAll("path") ?? [])].map((p) => p.getAttribute("fill"));
+    expect(fills.sort()).toEqual(["url(#reel-hatch-hki)", "url(#reel-hatch-kln)", "url(#reel-hatch-lan)", "url(#reel-hatch-nt)"]);
+    // Under everything else the layer draws: the first thing in its ink layer after the patterns.
+    expect(document.querySelector(".umbra-reel-layer__ink > g")).toBe(g);
+  });
+
+  it("fades the hatching between zoom 13 and street zoom, and drops it there", async () => {
+    const { map } = await renderLayer(12);
+    await screen.findByText(/Districts: Home Affairs Department/);
+    map.zoom = 14;
+    act(() => map.fire("move"));
+    await vi.waitFor(() => expect(hatch()?.style.opacity).toBe("0.5"));
+    map.zoom = 15;
+    act(() => map.fire("move"));
+    await vi.waitFor(() => expect(hatch()).toBeNull());
+    expect(screen.getByText("Places © OpenStreetMap contributors")).toBeTruthy();
+  });
+
+  it("opens a compact key of inks and letters, territories and the dashed ring, and closes it on Escape", async () => {
+    await renderLayer(12);
+    const button = screen.getByRole("button", { name: "Map key" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    const key = screen.getByRole("region", { name: "Map key" });
+    for (const label of ["Eat", "Cafe & dessert", "Shop", "Sights", "Outdoors", "Workshop", "Time-limited", "Neighbourhood only"]) expect(key.textContent).toContain(label);
+    for (const t of ["Hong Kong Island", "Kowloon", "New Territories", "Lantau & Islands"]) expect(key.textContent).toContain(t);
+    expect(key.querySelectorAll(".umbra-reel-bullet")).toHaveLength(8);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Map key" })).toBeNull();
+    // A press elsewhere (the map, on a phone) closes it too; one inside doesn't.
+    fireEvent.click(button);
+    fireEvent.pointerDown(screen.getByRole("region", { name: "Map key" }));
+    expect(screen.getByRole("region", { name: "Map key" })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("region", { name: "Map key" })).toBeNull();
+  });
+
+  it("anchors the hatch to the map, so its lines pan with the land", async () => {
+    const { map } = await renderLayer(12);
+    await screen.findByText(/Districts: Home Affairs Department/);
+    const shift = () => document.querySelector("#reel-hatch-nt")?.getAttribute("patternTransform");
+    const before = shift();
+    const project = map.project;
+    map.project = ([lng, lat]: [number, number]) => {
+      const q = project([lng, lat]);
+      return { x: q.x + 3, y: q.y + 5 };
+    };
+    act(() => map.fire("move"));
+    await vi.waitFor(() => expect(shift()).not.toBe(before));
+  });
+
+  it("hides the key with the interface", async () => {
+    await renderLayer(12, { hidePeek: true });
+    expect(screen.queryByRole("button", { name: "Map key" })).toBeNull();
+  });
+});
+
 describe("ReelLayer at street zoom (M4)", () => {
   const LAU = dataset.places.lausumkee;
   const label = (p: typeof KUNG_WO) => new RegExp(`^${p.name.replace(/[()]/g, "\\$&")}, `);

@@ -1,11 +1,13 @@
 import type * as maplibregl from "maplibre-gl";
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { REEL_CATEGORIES } from "../lib/reelPlaces/categories";
-import { composeReelLayer, REEL_STREET_ZOOM } from "../lib/reelPlaces/compose";
+import { REEL_CATEGORIES, REEL_TERRITORIES } from "../lib/reelPlaces/categories";
+import { composeReelLayer, REEL_STREET_ZOOM, territoryOpacity } from "../lib/reelPlaces/compose";
 import { flingVelocity, type PinBody, pullOffset, REEL_DRAG_SLOP_PX, settleStep, snapToRest } from "../lib/reelPlaces/drag";
 import type { ScreenPoint } from "../lib/reelPlaces/layout";
-import { loadReelPlaces } from "../lib/reelPlaces/load";
-import type { ReelDataset, ReelPlace } from "../lib/reelPlaces/types";
+import { loadReelPlaces, loadReelTerritories } from "../lib/reelPlaces/load";
+import type { ReelDataset, ReelPlace, ReelTerritories } from "../lib/reelPlaces/types";
+import { HatchDefs } from "./ReelHatch";
+import ReelKey from "./ReelKey";
 
 interface ReelLayerProps {
   mapRef: React.MutableRefObject<maplibregl.Map | null>;
@@ -176,6 +178,9 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
   const [frame, setFrame] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const [territories, setTerritories] = useState<ReelTerritories | null>(null);
+  // Territory hatching shows only zoomed out, so its outlines load the first time the layer is drawn below street zoom.
+  const [wantTerritories, setWantTerritories] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -184,6 +189,15 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!wantTerritories) return;
+    let live = true;
+    loadReelTerritories().then((t) => live && setTerritories(t), () => {});
+    return () => {
+      live = false;
+    };
+  }, [wantTerritories]);
 
   // Redraw with the camera, at most once a frame. A move the user starts closes an open count.
   useEffect(() => {
@@ -241,14 +255,34 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
       if (x < -EDGE_PX || y < -EDGE_PX || x > w + EDGE_PX || y > h + EDGE_PX) continue;
       points.push({ key: p.key, x, y, weight: p.reels.length });
     }
-    return { at, layer: composeReelLayer(points, map.getZoom(), openId), w };
-  }, [map, data, ready, frame, openId]);
+    const zoom = map.getZoom();
+    const fade = territoryOpacity(zoom);
+    // Each territory's land, projected with the camera; nothing once street zoom has faded it out.
+    const hatch =
+      fade > 0 && territories
+        ? territories.features.map((f) => ({
+            key: REEL_TERRITORIES[f.properties.region].key,
+            d: f.geometry.coordinates
+              .flatMap((polygon) =>
+                polygon.map((ring) => `M${ring.map(([lng, lat]) => { const q = map.project([lng, lat]); return `${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join("L")}Z`),
+              )
+              .join(""),
+          }))
+        : [];
+    const anchor = map.project([114.1, 22.3]);
+    return { at, layer: composeReelLayer(points, zoom, openId), w, fade, hatch, anchor };
+  }, [map, data, ready, frame, openId, territories]);
+
+  const zoomedOut = view !== null && view.fade > 0;
+  useEffect(() => {
+    if (zoomedOut) setWantTerritories(true);
+  }, [zoomedOut]);
 
   const street = view !== null && map !== null && map.getZoom() >= REEL_STREET_ZOOM;
   const physics = usePinPhysics(street && view ? view.layer.singles : null);
 
   if (!view || !data) return null;
-  const { layer, at, w } = view;
+  const { layer, at, w, fade, hatch, anchor } = view;
 
   // Street-zoom singles drawn where the physics has them (dragged, shoved or springing home).
   const singles = layer.singles.map((s) => {
@@ -275,6 +309,15 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
   return (
     <div className="umbra-reel-layer">
       <svg className="umbra-reel-layer__ink" aria-hidden="true">
+        <HatchDefs prefix="reel-hatch" origin={anchor} />
+        {/* Territory hatching, under everything the layer draws, gone by street zoom (M6). */}
+        {hatch.length > 0 && (
+          <g className="umbra-reel-territories" style={{ opacity: fade }}>
+            {hatch.map((t) => (
+              <path key={t.key} d={t.d} fill={`url(#reel-hatch-${t.key})`} fillRule="evenodd" />
+            ))}
+          </g>
+        )}
         {threads.map((pts, i) => (
           <polyline key={`t${i}`} className="umbra-reel-thread" points={pts.map((q) => `${q.x},${q.y}`).join(" ")} />
         ))}
@@ -363,7 +406,20 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
         </div>
       )}
 
-      <p className="umbra-reel-credit">Places © OpenStreetMap contributors</p>
+      <div className="umbra-reel-corner">
+        <p className="umbra-reel-credit">
+          {hatch.length > 0 ? (
+            <>
+              Places and coastline © OpenStreetMap contributors
+              <br />
+              Districts: Home Affairs Department, HKSAR Government (DATA.GOV.HK)
+            </>
+          ) : (
+            "Places © OpenStreetMap contributors"
+          )}
+        </p>
+        {!hidePeek && <ReelKey />}
+      </div>
     </div>
   );
 }

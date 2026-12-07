@@ -190,6 +190,62 @@ for (const phone of [false, true]) {
   }
 }
 
+for (const phone of [false, true]) {
+  for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
+    const where = phone ? "phone" : "desktop";
+    test(`zoomed out the territories are hatched under the pins, credited, and explained by the map key (${where}, ${theme})`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the layer");
+      if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      await open(page, `/?lat=22.36&lng=114.13&z=${phone ? 9.6 : 10.4}${lit(theme)}`, theme);
+      await page.getByRole("button", { name: "Show saved reels" }).filter({ visible: true }).click();
+      const hatch = page.locator(".umbra-reel-territories path");
+      await expect(hatch).toHaveCount(4);
+      await expect(page.locator(".umbra-reel-territories")).toHaveCSS("opacity", "1");
+      await expect(page.getByText("Districts: Home Affairs Department, HKSAR Government (DATA.GOV.HK)")).toBeVisible();
+      // The pins and counts sit above the hatching: a count is what a tap at its centre reaches.
+      const count = page.getByRole("button", { name: /saved places here/ }).first();
+      const box = await count.boundingBox();
+      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label") ?? "", [box!.x + box!.width / 2, box!.y + box!.height / 2]);
+      expect(top).toMatch(/saved places here/);
+      await shoot(page, `${where}-${theme}-territories`);
+
+      await page.getByRole("button", { name: "Map key" }).click();
+      const key = page.getByRole("region", { name: "Map key" });
+      await expect(key).toBeVisible();
+      await expect(key).toContainText("Lantau & Islands");
+      await expect(key).toContainText("Neighbourhood only");
+      await expect(key).toBeInViewport({ ratio: 1 });
+      // Nothing paints over the open key, the map controls included: it is the top element across its area.
+      const covered = await key.evaluate((plate) => {
+        const r = plate.getBoundingClientRect();
+        const misses: string[] = [];
+        for (const fx of [0.05, 0.5, 0.95])
+          for (const fy of [0.05, 0.5, 0.95]) {
+            const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+            if (!hit || !plate.contains(hit)) misses.push(`${fx},${fy}: ${hit?.className}`);
+          }
+        return misses;
+      });
+      expect(covered).toEqual([]);
+      if (phone) {
+        // The credit plate stays clear of the phone's control column.
+        const credit = await page.locator(".umbra-reel-credit").boundingBox();
+        const controls = await page.getByRole("button", { name: "Hide saved reels" }).filter({ visible: true }).boundingBox();
+        expect(credit!.x + credit!.width).toBeLessThan(controls!.x);
+      }
+      await shoot(page, `${where}-${theme}-key`);
+      await page.keyboard.press("Escape");
+      await expect(key).toHaveCount(0);
+
+      // By street zoom the hatching has gone, and the credit is back to the places alone.
+      await page.goto(`/?lat=22.3301&lng=114.1625&z=16${lit(theme)}`);
+      await expect(page.getByRole("button", { name: KUNG_WO })).toBeVisible();
+      await expect(hatch).toHaveCount(0);
+      await expect(page.getByText("Places © OpenStreetMap contributors")).toBeVisible();
+    });
+  }
+}
+
 test("with the panel torn off, a pin opens its entry in the window, and the wheel over the window scrolls it, not the map", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the layer");
   await page.addInitScript(() =>

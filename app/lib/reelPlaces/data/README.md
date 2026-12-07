@@ -18,3 +18,24 @@ public video URLs, nothing else.
 The enrichment pipeline (Python, run once) lives outside the repository. To refresh the data,
 regenerate it there and replace this file; `__tests__/dataset.test.ts` checks the schema and
 the reel ↔ place links.
+
+# Territory outlines — provenance and licences
+
+`hk-territories.json` (Track M, M6) holds Hong Kong's four territories (Hong Kong Island,
+Kowloon, New Territories, Lantau & Islands) as land polygons, for the reel layer's hatching
+zoomed out. It is loaded lazily, the first time the layer is drawn below street zoom.
+
+| Input | Source | Licence and attribution |
+|---|---|---|
+| District boundaries | Home Affairs Department, HKSAR Government: "District boundary" (the 18 District Council districts), on DATA.GOV.HK, `https://www.had.gov.hk/psi/hong-kong-administrative-boundaries/hksar_18_district_boundary.json`, downloaded 2026-12-07 | DATA.GOV.HK Terms and Conditions of Use (`https://data.gov.hk/en/terms-and-conditions`): free for commercial and non-commercial use, download, distribution and reproduction, on condition that the source is identified, the Government's and the Home Affairs Department's ownership is acknowledged, and attribution is given to the Government, the Department and DATA.GOV.HK. The layer's credit line names them while the hatching shows. The terms do not mention adaptation; the owner reviewed them and chose to clip the boundaries to land (2026-12-07). |
+| Coastline | OpenStreetMap `natural=coastline` ways around Hong Kong, an Overpass API answer with OSM base timestamp 2026-12-07T06:58:06Z | © OpenStreetMap contributors, ODbL 1.0. Clipping to it makes `hk-territories.json` a derivative database: it is offered under the ODbL 1.0, and the layer's credit line says "Places and coastline © OpenStreetMap contributors". |
+
+**How it was made.** `scripts/reelPlaces/build_territories.py` (Python, shapely 2; run once,
+output committed) cuts the district outlines' union by the coastline, keeps each face on the
+coastline's land side (OpenStreetMap draws land on the left), intersects every district with
+that land, merges the districts into their territory (the same mapping as `hk-places.json`'s
+`region`), simplifies by 0.0004° (about 40 m), drops islets under 0.03 km² and rounds to four
+decimals. The result covers 1,126 km² of land (Hong Kong's land is about 1,110 km²; the
+district outlines with their sea take in 2,768 km²). `__tests__/territories.test.ts` checks the
+four territories, the land area, and that saved places fall on their own territory.
+

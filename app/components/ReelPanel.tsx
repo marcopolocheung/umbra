@@ -1,9 +1,10 @@
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReelPanelView } from "../hooks/useReelPlaces";
 import { CITIES } from "../lib/city/registry";
-import { REEL_CATEGORIES } from "../lib/reelPlaces/categories";
+import { REEL_CATEGORIES, REEL_TERRITORIES } from "../lib/reelPlaces/categories";
 import { loadReelPlaces } from "../lib/reelPlaces/load";
 import type { Reel, ReelDataset, ReelPlace, ReelRegion } from "../lib/reelPlaces/types";
+import { HatchDefs } from "./ReelHatch";
 import Kicker from "./ui/Kicker";
 
 export interface ReelViewBounds { south: number; west: number; north: number; east: number }
@@ -167,6 +168,9 @@ function Bullet({ place }: { place: Pick<ReelPlace, "cat" | "prec"> }) {
 }
 
 function Directory({ data, query, onQueryChange, inViewOnly, onInViewOnlyChange, viewBounds, mapCenter, onGoToCity, onSelect, onFlyTo }: ReelPanelProps & { data: ReelDataset }) {
+  // Each panel's own pattern ids: a phone mounts the panel twice (the hidden sidebar and the sheet), and a
+  // swatch pointing at the hidden copy's pattern paints nothing.
+  const hatchPrefix = `reel-directory-hatch${useId().replace(/:/g, "")}`;
   const all = useMemo(() => Object.values(data.places), [data]);
   const q = query.trim().toLowerCase();
   const list = all.filter((p) => {
@@ -217,6 +221,9 @@ function Directory({ data, query, onQueryChange, inViewOnly, onInViewOnlyChange,
         </p>
       )}
 
+      <svg width="0" height="0" className="umbra-reel-key__defs" aria-hidden="true">
+        <HatchDefs prefix={hatchPrefix} />
+      </svg>
       {REGIONS.map(({ name, n }) => {
         const inRegion = list.filter((p) => p.region === name);
         if (inRegion.length === 0) return null;
@@ -224,8 +231,12 @@ function Directory({ data, query, onQueryChange, inViewOnly, onInViewOnlyChange,
         for (const p of inRegion) hoods.set(p.hood, [...(hoods.get(p.hood) ?? []), p]);
         return (
           <section key={name} aria-label={name}>
-            <h3 className="m-0 mt-2 flex items-baseline justify-between gap-2 border-b-2 border-ink pb-1" data-directions-section={name}>
-              <span className="umbra-kicker" style={{ color: "var(--color-ink)" }}>0{n} / {name}</span>
+            <h3 className="m-0 mt-2 flex items-center gap-2 border-b-2 border-ink pb-1" data-directions-section={name}>
+              {/* The territory's hatch, as the map draws it zoomed out (M6). */}
+              <svg className="umbra-reel-key__swatch" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="1" y="1" width="22" height="22" fill={`url(#${hatchPrefix}-${REEL_TERRITORIES[name].key})`} />
+              </svg>
+              <span className="umbra-kicker mr-auto" style={{ color: "var(--color-ink)" }}>0{n} / {name}</span>
               <span className="tabular-nums font-extrabold" style={{ fontFamily: "var(--font-numeric)", fontSize: "var(--text-caption)" }}>{inRegion.length}</span>
             </h3>
             {[...hoods.entries()]

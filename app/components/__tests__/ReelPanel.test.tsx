@@ -65,6 +65,32 @@ describe("ReelPanel", () => {
     expect(screen.getByText(precisionCaption(KUNG_WO))).toBeTruthy();
   });
 
+  it("heads each territory with the hatch the map draws for it zoomed out", async () => {
+    render(<Harness />);
+    const directory = await screen.findByRole("tabpanel");
+    const keys = { "Hong Kong Island": "hki", Kowloon: "kln", "New Territories": "nt", "Lantau & Islands": "lan" } as Record<string, string>;
+    for (const region of REGIONS) {
+      const fill = within(directory).getByRole("region", { name: region }).querySelector("h3 rect")?.getAttribute("fill") ?? "";
+      const id = fill.match(/^url\(#(.+)\)$/)?.[1] ?? "";
+      expect(id.endsWith(`-${keys[region]}`)).toBe(true);
+      // The pattern it points at lives in this same panel.
+      expect(directory.querySelector(`[id="${id}"]`)?.tagName.toLowerCase()).toBe("pattern");
+    }
+  });
+
+  it("gives each mounted panel its own hatch ids, so a hidden copy can't blank the swatches (phones mount two)", async () => {
+    render(
+      <>
+        <Harness />
+        <Harness />
+      </>,
+    );
+    await vi.waitFor(() => expect(screen.getAllByRole("tabpanel")).toHaveLength(2));
+    const ids = [...document.querySelectorAll("pattern")].map((p) => p.id);
+    expect(ids.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("keeps the entry tab unusable until a place is picked", async () => {
     render(<Harness />);
     await screen.findByRole("tabpanel");

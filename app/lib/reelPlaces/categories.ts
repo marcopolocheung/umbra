@@ -1,4 +1,4 @@
-import type { ReelCategory } from "./types";
+import type { ReelCategory, ReelRegion } from "./types";
 
 export interface ReelCategoryStyle {
   /** Identifier printed on the pin, so colour is never the only cue. */
@@ -25,3 +25,18 @@ export const REEL_CATEGORIES: Record<ReelCategory, ReelCategoryStyle> = {
 };
 
 export const REEL_CATEGORY_ORDER: ReelCategory[] = ["eat", "cafe", "shop", "sight", "outdoor", "do", "event"];
+
+/**
+ * The four territories (M6), each with its engraved hatch on the map zoomed
+ * out, so the territories read by pattern, never by a colour that the reserved
+ * meanings already own. `key` names the hatch.
+ */
+export const REEL_TERRITORIES: Record<ReelRegion, { key: "hki" | "kln" | "nt" | "lan"; zone: number; short: string; hatch: string }> = {
+  "Hong Kong Island": { key: "hki", zone: 1, short: "HK Island", hatch: "Diagonal lines" },
+  Kowloon: { key: "kln", zone: 2, short: "Kowloon", hatch: "Dots" },
+  "New Territories": { key: "nt", zone: 3, short: "New Territories", hatch: "Level lines" },
+  "Lantau & Islands": { key: "lan", zone: 4, short: "Lantau & Islands", hatch: "Cross-hatch" },
+};
+
+export const REEL_TERRITORY_ORDER: ReelRegion[] = ["Hong Kong Island", "Kowloon", "New Territories", "Lantau & Islands"];
+

@@ -1,4 +1,4 @@
-import type { ReelDataset } from "./types";
+import type { ReelDataset, ReelTerritories } from "./types";
 
 let pending: Promise<ReelDataset> | null = null;
 
@@ -13,3 +13,18 @@ export function loadReelPlaces(): Promise<ReelDataset> {
   });
   return pending;
 }
+
+let territories: Promise<ReelTerritories> | null = null;
+
+/**
+ * The four territories' land outlines (M6), their own ~20 KB gzipped chunk,
+ * fetched only once the layer is drawn zoomed out. One request per session.
+ */
+export function loadReelTerritories(): Promise<ReelTerritories> {
+  territories ??= import("./data/hk-territories.json").then((m) => m.default as unknown as ReelTerritories).catch((error) => {
+    territories = null;
+    throw error;
+  });
+  return territories;
+}
+
