@@ -16,18 +16,19 @@ export type PanelDock =
 
 export const DEFAULT_DOCK: PanelDock = { mode: "docked", width: PANEL_DEFAULT_WIDTH };
 
-const clampWidth = (w: number) => Math.round(Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, w)));
+/** A docked width or floating window width inside 360–640 px, in whole px. */
+export const clampPanelWidth = (w: number) => Math.round(Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, w)));
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** A dock state from anything: the stored JSON, or a caller's request. */
 export function normalizeDock(value: unknown): PanelDock {
   if (value === null || typeof value !== "object") return DEFAULT_DOCK;
   const v = value as Record<string, unknown>;
-  if (v.mode === "docked" && finite(v.width)) return { mode: "docked", width: clampWidth(v.width) };
+  if (v.mode === "docked" && finite(v.width)) return { mode: "docked", width: clampPanelWidth(v.width) };
   if (v.mode === "floating" && v.rect && typeof v.rect === "object") {
     const r = v.rect as Record<string, unknown>;
     if (finite(r.x) && finite(r.y) && finite(r.w) && finite(r.h) && r.w > 0 && r.h > 0) {
-      return { mode: "floating", rect: { x: r.x, y: r.y, w: clampWidth(r.w), h: Math.max(240, r.h) } };
+      return { mode: "floating", rect: { x: r.x, y: r.y, w: clampPanelWidth(r.w), h: Math.max(240, r.h) } };
     }
   }
   return DEFAULT_DOCK;

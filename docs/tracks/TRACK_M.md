@@ -18,7 +18,7 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Active checkpoint:** M4 in review (#425, branch `feat/m4-street-physics`). Next: **M5**, after M4 merges. Merged: M0 #419, M1 #420, M2 #421, M3 #422.
+- **Active checkpoint:** M5 in review (#427, branch `feat/m5-dockable-panel`). Next: **M6** (the owner asked not to wait on merges; it branches off main). Merged: M0 #419, M1 #420, M2 #421, M3 #422, M4 #425.
 - **M3 review debt, paid in M4's first commit:** M3 shipped without `interface-reviewer` or the cold
   verifier; both ran on main before M4. Fixed: the OpenStreetMap credit line, area-pin hairline, 44px
   spacing on an opened count (rings sized by chord), toggle alignment, threads to drawn pins, a selected
@@ -33,12 +33,23 @@ canonical record of what was decided; the mock is not shipped.
   80ms cutoff, made continuous). Pins are placed with `translate`; the grip swell is `scale: 1.14`.
   One drag at a time: a second finger mid-drag is ignored. Touch is untested by automation (the
   phone e2e drives a mouse at 390×844); a real-phone check is outstanding.
+- **M5 decisions:** `DockablePanel` (lazy) wraps the desktop reel panel; the geometry is
+  `app/lib/reelPlaces/dock.ts` (pure, tested). Docked, its separator is fixed inside the sidebar
+  (whose transform makes it the containing block) and sets `AppShell`'s `sidebarWidth`, only on the
+  reels tab; every other tab keeps 408px. Tearing off closes the sidebar so the map gets its room, and
+  docking reopens it; the panel still replaces the sidebar, so choosing another tab hides the window,
+  and the sidebar's reels tab says where the panel went and offers to dock it. The header's button
+  floats/docks from the keyboard and hands focus to its counterpart; the docked header is sticky; the
+  floating window keeps below the desktop search bar (88px top inset); its move and corner resize are
+  pointer-only (44px grips under `pointer: coarse`). The
+  window is portalled to `body` (outside the map, so the wheel never zooms it), hidden on phones and
+  with `uiHidden`. Map overlays sit under the open sidebar at any width (#426, pre-M5).
 - **Verifying on this machine:** Chromium's libraries are in `~/.local/chromium-libs` (miniconda is
   gone): `LD_LIBRARY_PATH=$HOME/.local/chromium-libs/root/usr/lib/x86_64-linux-gnu`. Shots need the
   Material Symbols font from Google Fonts, so run the shot pass outside the sandbox or icons render as
   words. Pass `&date=…&time=12:00` (or `21:00`) so day shots sit on the paper basemap. There is no
   `.env`, so `npm run dev` runs only on the fixture basemap; the smoke spec's route step can't pass
-  under dev (its stubs target the production `/api/overpass` path), before or after M4.
+  under dev (its stubs target the production `/api/overpass` path), before or after M4 and M5.
 - Data exists outside the repo (`~/hk-map/src/data.json`, built 2026-12-07): 107 reels →
   115 places with category, territory, district, neighbourhood, coordinates and their
   precision, nearest MTR station, time to allow, best time, nearby saved places, reel links,
