@@ -1,0 +1,76 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { SHARE_URL, stubNetwork } from "./helpers/scenario";
+
+/**
+ * Track M, M2: the saved-reel panel in the desktop sidebar and the phone sheet.
+ * The map sits in New York (the scenario's place), so the directory also offers
+ * to go to Hong Kong; nothing here needs Hong Kong tiles.
+ *
+ * Set REEL_SHOTS_OUT to a folder to also write day and night review shots.
+ */
+const IDLE_URL = SHARE_URL.replace(/&a=[^&]*&b=[^&]*/, "");
+const SHOTS = process.env.REEL_SHOTS_OUT;
+
+async function shoot(page: Page, name: string) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.waitForTimeout(400); // let the ink reveal finish
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+}
+
+for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
+  test(`reel panel on a phone opens from the idle sheet and returns to it (${theme})`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the panel");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((value) => localStorage.setItem("umbra:uiTheme", value), theme);
+    await stubNetwork(page, { basemap: "fixture" });
+    await page.goto(IDLE_URL);
+
+    await page.getByRole("button", { name: "Reopen trip panel" }).click();
+    await page.getByRole("button", { name: "Saved reels" }).filter({ visible: true }).click();
+    const panel = page.getByRole("region", { name: "Saved reels" }).filter({ visible: true });
+    await expect(panel.getByRole("heading", { name: "Saved in Hong Kong" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Go to Hong Kong" })).toBeVisible();
+    await expect(page.getByRole("scrollbar", { name: "Reel directory sections" }).filter({ visible: true })).toBeVisible();
+    await shoot(page, `phone-${theme}-directory`);
+
+    await panel.getByRole("button", { name: /Kung Wo Beancurd Factory/ }).click();
+    await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
+    await expect(panel.getByRole("tab", { name: "Entry" })).toHaveAttribute("aria-selected", "true");
+    // The entry opens at its top even though the row was picked further down the directory.
+    await expect(panel.getByRole("button", { name: "Directions here" })).toBeInViewport();
+    // Nothing loads from Instagram until asked.
+    await expect(panel.locator("iframe")).toHaveCount(0);
+    await shoot(page, `phone-${theme}-entry`);
+
+    await panel.getByRole("button", { name: "Back to the trip" }).click();
+    await expect(page.getByRole("heading", { name: "Where to?" }).filter({ visible: true })).toBeVisible();
+  });
+}
+
+test("reel panel in the desktop sidebar keeps the trip and hands a place to directions", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the panel");
+  await stubNetwork(page, { basemap: "fixture" });
+  await page.goto(SHARE_URL);
+
+  const reelsTab = page.getByRole("button", { name: /Reels$/ });
+  if (!(await reelsTab.isVisible())) await page.getByRole("button", { name: "Open panel" }).click();
+  await reelsTab.click();
+  const panel = page.getByRole("region", { name: "Saved reels" }).filter({ visible: true });
+  await expect(panel.getByRole("heading", { name: "Saved in Hong Kong" })).toBeVisible();
+  await expect(page.getByRole("scrollbar", { name: "Reel directory sections" }).filter({ visible: true })).toBeVisible();
+  await shoot(page, "desktop-day-directory");
+
+  await panel.getByRole("button", { name: /Kung Wo Beancurd Factory/ }).click();
+  await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
+  await shoot(page, "desktop-day-entry");
+
+  // Directions here sets the destination and opens directions, panel replaced by the planner.
+  await panel.getByRole("button", { name: "Directions here" }).click();
+  await expect(page.locator(".directions-planning").filter({ visible: true })).toBeVisible();
+  await expect
+    .poll(() => page.locator(".directions-planning input").filter({ visible: true }).evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value)))
+    .toContain("Kung Wo Beancurd Factory");
+});

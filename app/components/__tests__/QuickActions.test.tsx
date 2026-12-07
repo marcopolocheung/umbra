@@ -28,4 +28,13 @@ describe("QuickActions as the idle empty state (R8c)", () => {
     rerender(<QuickActions onNavigate={onNavigate} onDrawRoute={onDrawRoute} drawMode />);
     expect(screen.getByRole("button", { name: "Draw route" }).getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("opens the saved reels only when the page offers them (Track M)", () => {
+    const onReels = vi.fn();
+    const { rerender } = render(<QuickActions onNavigate={vi.fn()} onDrawRoute={vi.fn()} drawMode={false} />);
+    expect(screen.queryByRole("button", { name: "Saved reels" })).toBeNull();
+    rerender(<QuickActions onNavigate={vi.fn()} onDrawRoute={vi.fn()} drawMode={false} onReels={onReels} />);
+    fireEvent.click(screen.getByRole("button", { name: "Saved reels" }));
+    expect(onReels).toHaveBeenCalledTimes(1);
+  });
 });
