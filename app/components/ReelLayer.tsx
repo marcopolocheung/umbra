@@ -115,7 +115,8 @@ function usePinPhysics(anchors: { key: string; x: number; y: number }[] | null) 
     anchors
       ? {
           onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
-            if (event.button !== 0) return;
+            // One pin at a time: a second finger landing mid-drag must not orphan the first pin's grip.
+            if (event.button !== 0 || drag.current) return;
             swallowClick.current = null;
             const m = motion.current.get(key);
             drag.current = { key, pointerId: event.pointerId, x: event.clientX, y: event.clientY, ox: m?.ox ?? 0, oy: m?.oy ?? 0, dragged: false, samples: [] };

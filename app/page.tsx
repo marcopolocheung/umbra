@@ -751,10 +751,11 @@ export default function Home() {
     setMenuOpen(true);
     setBottomSheetSnap("mid");
   };
-  // A pin opens its entry in the panel (sidebar on desktop, sheet on a phone).
+  // A pin opens its entry in the panel (sidebar on desktop, sheet on a phone). With the
+  // interface hidden the pins stay tappable but the panel stays shut (Track M).
   const handleReelPinSelect = (key: string) => {
     reels.select(key);
-    setSidebarOpen(true);
+    if (!uiHidden) setSidebarOpen(true);
     setActiveTab("reels");
     setMenuOpen(true);
     setBottomSheetSnap("mid");
@@ -1815,8 +1816,7 @@ export default function Home() {
       <AppShell
         mapRef={mapRef}
         sidebar={desktopSidebar}
-        // Hiding the interface hides the reel panel too; the pins stay (Track M).
-        sidebarOpen={sidebarOpen && !(uiHidden && activeTab === "reels")}
+        sidebarOpen={sidebarOpen}
         onSidebarToggle={handleSidebarToggle}
         map={
           <Suspense fallback={null}>

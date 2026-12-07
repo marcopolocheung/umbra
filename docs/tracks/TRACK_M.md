@@ -22,14 +22,17 @@ canonical record of what was decided; the mock is not shipped.
 - **M3 review debt, paid in M4's first commit:** M3 shipped without `interface-reviewer` or the cold
   verifier; both ran on main before M4. Fixed: the OpenStreetMap credit line, area-pin hairline, 44px
   spacing on an opened count (rings sized by chord), toggle alignment, threads to drawn pins, a selected
-  ring, "Click" wording, reduced-motion lift, stale hover, and `uiHidden` on desktop. Left as issues:
-  floating controls that follow the UI theme vanish on the night basemap (all controls, pre-M3), and the
-  desktop focus toggle sits under the open sidebar (pre-M3).
+  ring, "Click" wording, reduced-motion lift, stale hover, and `uiHidden` (a pin tapped while the
+  interface is hidden selects without opening the panel). Left as issues: floating controls that follow
+  the UI theme vanish on the night basemap (#423, pre-M3), and the desktop focus toggle sits under the
+  open sidebar (#424, pre-M3).
 - **M4 decisions:** the physics is `app/lib/reelPlaces/drag.ts` (pure, tested) driven by
   `usePinPhysics` inside `ReelLayer`. Pins collide at 28px (bullet, shadow, hair), not 44px, so
   street-zoom blocks stay near their true spots; a pin displaced ≥8px shows a leader to it.
   `COIN_FRICTION` bleeds the fling for every ms the pointer sat still before release (the coin's
   80ms cutoff, made continuous). Pins are placed with `translate`; the grip swell is `scale: 1.14`.
+  One drag at a time: a second finger mid-drag is ignored. Touch is untested by automation (the
+  phone e2e drives a mouse at 390×844); a real-phone check is outstanding.
 - **Verifying on this machine:** Chromium's libraries are in `~/.local/chromium-libs` (miniconda is
   gone): `LD_LIBRARY_PATH=$HOME/.local/chromium-libs/root/usr/lib/x86_64-linux-gnu`. Shots need the
   Material Symbols font from Google Fonts, so run the shot pass outside the sandbox or icons render as

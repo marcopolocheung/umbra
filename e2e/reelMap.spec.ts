@@ -50,7 +50,7 @@ for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
     await expect(page.getByText("Places © OpenStreetMap contributors")).toBeVisible();
     await shoot(page, `desktop-${theme}-selected`);
 
-    // With the interface hidden the pins stay, and a tap on one keeps the panel hidden until it's shown again.
+    // With the interface hidden the pins stay, and a tap on one selects it without opening the panel.
     // (The open sidebar covers the focus toggle on desktop, so close it first.)
     const heading = panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" });
     await page.getByRole("button", { name: "Close panel" }).click();
@@ -60,6 +60,9 @@ for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
     await page.waitForTimeout(400);
     await expect(heading).not.toBeInViewport();
     await page.getByRole("button", { name: "Show interface" }).click();
+    await expect(heading).not.toBeInViewport();
+    // The tap still chose the place: opening the panel shows its entry.
+    await page.getByRole("button", { name: "Open panel" }).click();
     await expect(heading).toBeInViewport();
   });
 }
@@ -147,6 +150,42 @@ for (const phone of [false, true]) {
       await pin.click();
       await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
       await shoot(page, `${where}-${theme}-entry`);
+    });
+  }
+}
+
+for (const phone of [false, true]) {
+  for (const theme of SHOTS ? (["day", "night"] as const) : (["day"] as const)) {
+    const where = phone ? "phone" : "desktop";
+    test(`a pin dragged into its neighbour shoves it aside, and both spring home (${where}, ${theme})`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the layer");
+      if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      // Zoom 16, between Kung Wo and Lau Sum Kee Noodle (~100 m apart): close enough for a pull to reach.
+      await open(page, `/?lat=22.3312&lng=114.1633&z=16${lit(theme)}`, theme);
+      await page.getByRole("button", { name: "Show saved reels" }).filter({ visible: true }).click();
+      const pin = page.getByRole("button", { name: KUNG_WO });
+      const neighbour = page.getByRole("button", { name: "Lau Sum Kee Noodle, Eat" });
+      await expect(neighbour).toBeVisible();
+      await page.waitForTimeout(1500);
+      const centre = async (l: typeof pin) => {
+        const b = await l.boundingBox();
+        if (!b) throw new Error("pin has no box");
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      };
+      const from = await centre(pin);
+      const rest = await centre(neighbour);
+      const d = Math.hypot(rest.x - from.x, rest.y - from.y);
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(from.x + ((rest.x - from.x) / d) * i * 30, from.y + ((rest.y - from.y) / d) * i * 30);
+      await page.waitForTimeout(300);
+      const shoved = await centre(neighbour);
+      const held = await centre(pin);
+      expect(Math.hypot(shoved.x - rest.x, shoved.y - rest.y)).toBeGreaterThan(5);
+      expect(Math.hypot(shoved.x - held.x, shoved.y - held.y)).toBeGreaterThan(26);
+      await shoot(page, `${where}-${theme}-shove`);
+      await page.mouse.up();
+      await expect.poll(async () => { const c = await centre(neighbour); return Math.hypot(c.x - rest.x, c.y - rest.y); }, { timeout: 4000 }).toBeLessThan(1.5);
     });
   }
 }

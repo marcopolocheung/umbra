@@ -224,6 +224,19 @@ describe("ReelLayer at street zoom (M4)", () => {
     expect(Math.hypot(nx - dx, ny - dy)).toBeGreaterThanOrEqual(27);
   });
 
+  it("ignores a second finger mid-drag, so the first pin's grip still lets go", async () => {
+    await renderLayer(17);
+    run(200);
+    const kungwo = screen.getByRole("button", { name: label(KUNG_WO) });
+    const lau = screen.getByRole("button", { name: label(LAU) });
+    fireEvent.pointerDown(kungwo, { pointerId: 1, button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(kungwo, { pointerId: 1, clientX: 0, clientY: -40 });
+    fireEvent.pointerDown(lau, { pointerId: 2, button: 0, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(lau, { pointerId: 2, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(kungwo, { pointerId: 1, clientX: 0, clientY: -40 });
+    expect(document.querySelector(".umbra-reel-pin.is-gripped")).toBeNull();
+  });
+
   it("snaps home with no spring under reduced motion", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener: () => {}, removeEventListener: () => {} }));
     await renderLayer(17);
