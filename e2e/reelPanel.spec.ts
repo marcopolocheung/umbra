@@ -74,3 +74,27 @@ test("reel panel in the desktop sidebar keeps the trip and hands a place to dire
     .poll(() => page.locator(".directions-planning input").filter({ visible: true }).evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value)))
     .toContain("Kung Wo Beancurd Factory");
 });
+
+test("dragging another pin at street zoom leaves the open entry alone; clicking it switches", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the panel");
+  await stubNetwork(page, { basemap: "fixture" });
+  await page.goto("/?lat=22.3301&lng=114.1625&z=17");
+  await page.getByRole("button", { name: "Show saved reels" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Kung Wo Beancurd Factory, Cafe & dessert" }).click();
+  const panel = page.getByRole("region", { name: "Saved reels" }).filter({ visible: true });
+  await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
+
+  const other = page.getByRole("button", { name: "Lau Sum Kee Noodle, Eat" });
+  const box = await other.boundingBox();
+  if (!box) throw new Error("pin has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 30, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await expect(panel.getByRole("heading", { level: 2, name: "Kung Wo Beancurd Factory" })).toBeVisible();
+
+  await other.click();
+  await expect(panel.getByRole("heading", { level: 2, name: "Lau Sum Kee Noodle" })).toBeVisible();
+});
+

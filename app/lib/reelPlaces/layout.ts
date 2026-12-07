@@ -56,7 +56,7 @@ export interface Fan {
 const bearing = (cx: number, cy: number, p: { x: number; y: number }) => Math.atan2(p.y - cy, p.x - cx);
 
 /**
- * Opens a count into rings around (cx, cy), `gap` px apart along each ring.
+ * Opens a count into rings around (cx, cy), neighbours `gap` px apart on each ring.
  * Members keep their bearing order and the ring starts at the first member's
  * bearing, so every pin moves outward in roughly its own direction and, for
  * up to 12 members, no two leader lines cross. Past 12 a second ring holds 60%.
@@ -67,7 +67,8 @@ export function fanSlots(cx: number, cy: number, members: ScreenPoint[], gap: nu
   const slots = new Map<string, { x: number; y: number }>();
   if (n === 0) return { slots, radius: 0 };
   const start = bearing(cx, cy, ordered[0]);
-  const ringRadius = (count: number) => Math.max(44, (count * gap) / (2 * Math.PI));
+  // Neighbours on a ring sit `gap` apart in a straight line (the chord), not just along the arc.
+  const ringRadius = (count: number) => Math.max(44, count > 1 ? gap / (2 * Math.sin(Math.PI / count)) : 0);
   const place = (list: ScreenPoint[], r: number, offset: number) =>
     list.forEach((m, i) => {
       const a = start + ((i + offset) * 2 * Math.PI) / list.length;

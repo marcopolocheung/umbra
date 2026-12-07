@@ -1,7 +1,8 @@
 import type * as maplibregl from "maplibre-gl";
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { REEL_CATEGORIES } from "../lib/reelPlaces/categories";
-import { composeReelLayer } from "../lib/reelPlaces/compose";
+import { composeReelLayer, REEL_STREET_ZOOM } from "../lib/reelPlaces/compose";
+import { flingVelocity, type PinBody, pullOffset, REEL_DRAG_SLOP_PX, settleStep, snapToRest } from "../lib/reelPlaces/drag";
 import type { ScreenPoint } from "../lib/reelPlaces/layout";
 import { loadReelPlaces } from "../lib/reelPlaces/load";
 import type { ReelDataset, ReelPlace } from "../lib/reelPlaces/types";
@@ -30,6 +31,138 @@ function mapInks(cat: ReelPlace["cat"]): { fill: string; ink: string } {
 
 /** Off-screen margin kept projected, so pins slide in at the edges rather than pop. */
 const EDGE_PX = 60;
+/** A pin pushed or pulled at least this far from its true spot shows a leader back to it. */
+const LEADER_PX = 8;
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+type Motion = { ox: number; oy: number; vx: number; vy: number };
+interface Drag {
+  key: string;
+  pointerId: number;
+  /** Pointer and offset where the press started. */
+  x: number;
+  y: number;
+  ox: number;
+  oy: number;
+  /** Past the slop: a drag, which must never open the entry. */
+  dragged: boolean;
+  /** Recent `[ms, x, y]` offsets, for the fling. */
+  samples: [number, number, number][];
+}
+
+/**
+ * Street-zoom physics (M4): every pin is tethered to its true spot. A pin can be
+ * dragged out on a rubber band, shoving its neighbours aside, and when let go it
+ * springs home with the fling it was thrown with, on the transit coin's spring.
+ * Pins never overlap at rest. Offsets are screen px; reduced motion snaps
+ * instead of springing. `anchors` is null below street zoom, which resets it all.
+ */
+function usePinPhysics(anchors: { key: string; x: number; y: number }[] | null) {
+  const motion = useRef(new Map<string, Motion>());
+  const anchorsRef = useRef(anchors);
+  anchorsRef.current = anchors;
+  const drag = useRef<Drag | null>(null);
+  const swallowClick = useRef<string | null>(null);
+  const raf = useRef(0);
+  const [gripped, setGripped] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+
+  const wake = useCallback(() => {
+    if (raf.current) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      raf.current = 0;
+      const list = anchorsRef.current;
+      if (!list) return;
+      const dt = Math.min(32, Math.max(1, now - last));
+      last = now;
+      const held = drag.current?.dragged ? drag.current.key : null;
+      const bodies: PinBody[] = list.map((a) => {
+        const m = motion.current.get(a.key);
+        return { key: a.key, ax: a.x, ay: a.y, ox: m?.ox ?? 0, oy: m?.oy ?? 0, vx: m?.vx ?? 0, vy: m?.vy ?? 0 };
+      });
+      let busy = false;
+      if (prefersReducedMotion()) snapToRest(bodies, held);
+      else busy = settleStep(bodies, dt, held);
+      const next = new Map<string, Motion>();
+      for (const b of bodies) if (b.ox || b.oy || b.vx || b.vy) next.set(b.key, { ox: b.ox, oy: b.oy, vx: b.vx, vy: b.vy });
+      motion.current = next;
+      setTick((t) => t + 1);
+      if (busy) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  }, []);
+
+  // The camera moved (or street zoom began): let pins that now overlap shove apart. Below street zoom, forget it all.
+  useEffect(() => {
+    if (anchors) {
+      wake();
+      return;
+    }
+    motion.current = new Map();
+    drag.current = null;
+    setGripped(null);
+  }, [anchors, wake]);
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  const offset = (key: string) => motion.current.get(key) ?? null;
+
+  const handlers = (key: string, onGrip: () => void) =>
+    anchors
+      ? {
+          onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+            // One pin at a time: a second finger landing mid-drag must not orphan the first pin's grip.
+            if (event.button !== 0 || drag.current) return;
+            swallowClick.current = null;
+            const m = motion.current.get(key);
+            drag.current = { key, pointerId: event.pointerId, x: event.clientX, y: event.clientY, ox: m?.ox ?? 0, oy: m?.oy ?? 0, dragged: false, samples: [] };
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+          },
+          onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => {
+            const d = drag.current;
+            if (!d || d.key !== key || d.pointerId !== event.pointerId) return;
+            const dx = event.clientX - d.x;
+            const dy = event.clientY - d.y;
+            if (!d.dragged) {
+              if (Math.hypot(dx, dy) < REEL_DRAG_SLOP_PX) return;
+              d.dragged = true;
+              setGripped(key);
+              onGrip();
+            }
+            const p = pullOffset(d.ox + dx, d.oy + dy);
+            motion.current.set(key, { ox: p.x, oy: p.y, vx: 0, vy: 0 });
+            d.samples.push([performance.now(), p.x, p.y]);
+            if (d.samples.length > 6) d.samples.shift();
+            wake();
+          },
+          onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => {
+            const d = drag.current;
+            if (!d || d.key !== key || d.pointerId !== event.pointerId) return;
+            drag.current = null;
+            if (!d.dragged) return;
+            // A drag never opens the entry: the click that follows this release is swallowed.
+            swallowClick.current = key;
+            const m = motion.current.get(key);
+            if (m && event.type === "pointerup") motion.current.set(key, { ...m, ...flingVelocity(d.samples, performance.now()) });
+            setGripped(null);
+            wake();
+          },
+        }
+      : {};
+
+  /** True if this click ends a drag and must not open the entry. */
+  const claimClick = (key: string) => {
+    if (swallowClick.current !== key) return false;
+    swallowClick.current = null;
+    return true;
+  };
+
+  return { offset, handlers, claimClick, gripped };
+}
 
 /**
  * Track M's map layer: the saved reel places as guidebook pins, drawn as a DOM
@@ -65,6 +198,8 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
       });
     };
     const userMove = (event: { originalEvent?: unknown }) => {
+      // A pin can merge into a count under a still pointer, which never fires its pointerleave.
+      setHoverKey(null);
       if (event.originalEvent) setOpenId(null);
     };
     const close = () => setOpenId(null);
@@ -109,22 +244,32 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
     return { at, layer: composeReelLayer(points, map.getZoom(), openId), w };
   }, [map, data, ready, frame, openId]);
 
+  const street = view !== null && map !== null && map.getZoom() >= REEL_STREET_ZOOM;
+  const physics = usePinPhysics(street && view ? view.layer.singles : null);
+
   if (!view || !data) return null;
   const { layer, at, w } = view;
 
-  // Dotted threads from the selected place to the other places its reels name.
+  // Street-zoom singles drawn where the physics has them (dragged, shoved or springing home).
+  const singles = layer.singles.map((s) => {
+    const o = physics.offset(s.key);
+    return o ? { ...s, x: s.x + o.ox, y: s.y + o.oy, homeX: s.x, homeY: s.y } : { ...s, homeX: s.x, homeY: s.y };
+  });
+
+  const drawnAt = new Map<string, { x: number; y: number }>();
+  for (const s of singles) drawnAt.set(s.key, s);
+  for (const p of layer.fan?.pins ?? []) drawnAt.set(p.key, p);
+  for (const c of layer.counts) for (const m of c.members) drawnAt.set(m.key, c);
+
+  // Dotted threads from the selected place to the other places its reels name, wherever each is drawn.
   const threads = selectedKey
     ? data.places[selectedKey]?.reels.flatMap((n) => {
         const reel = data.reels.find((r) => r.n === n);
         if (!reel || reel.places.length < 2) return [];
-        return [reel.places.map((k) => at.get(k)).filter((q): q is { x: number; y: number } => Boolean(q))];
+        return [reel.places.map((k) => drawnAt.get(k) ?? at.get(k)).filter((q): q is { x: number; y: number } => Boolean(q))];
       }) ?? []
     : [];
-
-  const drawnAt = new Map<string, { x: number; y: number }>();
-  for (const s of layer.singles) drawnAt.set(s.key, s);
-  for (const p of layer.fan?.pins ?? []) drawnAt.set(p.key, p);
-  const peek = !hidePeek && hoverKey ? data.places[hoverKey] : null;
+  const peek = !hidePeek && hoverKey && !physics.gripped ? data.places[hoverKey] : null;
   const peekAt = hoverKey ? drawnAt.get(hoverKey) : undefined;
 
   return (
@@ -147,6 +292,12 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
         {[...layer.singles, ...layer.counts].filter((s) => s.pushed).map((s) => (
           <line key={`m${"key" in s ? s.key : s.id}`} className="umbra-reel-leader umbra-reel-leader--soft" x1={s.fromX} y1={s.fromY} x2={s.x} y2={s.y} />
         ))}
+        {singles.filter((s) => Math.hypot(s.x - s.homeX, s.y - s.homeY) >= LEADER_PX).map((s) => (
+          <g key={`h${s.key}`}>
+            <line className="umbra-reel-leader" x1={s.homeX} y1={s.homeY} x2={s.x} y2={s.y} />
+            <circle className="umbra-reel-foot" cx={s.homeX} cy={s.homeY} r={2.5} />
+          </g>
+        ))}
       </svg>
 
       {layer.counts.map((c) => (
@@ -167,8 +318,21 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
         </button>
       ))}
 
-      {layer.singles.map((s) => (
-        <Pin key={s.key} place={data.places[s.key]} x={s.x} y={s.y} selected={s.key === selectedKey} onSelect={onSelect} onHover={setHoverKey} />
+      {singles.map((s) => (
+        <Pin
+          key={s.key}
+          place={data.places[s.key]}
+          x={s.x}
+          y={s.y}
+          selected={s.key === selectedKey}
+          onSelect={(key) => {
+            if (!physics.claimClick(key)) onSelect(key);
+          }}
+          onHover={setHoverKey}
+          draggable={street}
+          gripped={physics.gripped === s.key}
+          {...physics.handlers(s.key, () => setHoverKey(null))}
+        />
       ))}
       {layer.fan?.pins.map((p, i) => (
         <Pin key={p.key} place={data.places[p.key]} x={p.x} y={p.y} selected={p.key === selectedKey} onSelect={onSelect} onHover={setHoverKey} fanIndex={i} />
@@ -195,14 +359,18 @@ export default function ReelLayer({ mapRef, ready, selectedKey, onSelect, hidePe
         <div className="umbra-reel-peek" style={peekAt.x > w - 280 ? { right: w - peekAt.x + 28, top: peekAt.y } : { left: peekAt.x + 28, top: peekAt.y }} aria-hidden="true">
           <span className="umbra-kicker">{REEL_CATEGORIES[peek.cat].label} · {peek.hood}</span>
           <strong className="umbra-reel-peek__name">{peek.name}</strong>
-          <span className="umbra-reel-peek__hint">Tap for the entry</span>
+          <span className="umbra-reel-peek__hint">Click for the entry</span>
         </div>
       )}
+
+      <p className="umbra-reel-credit">Places © OpenStreetMap contributors</p>
     </div>
   );
 }
 
-function Pin({ place, x, y, selected, onSelect, onHover, fanIndex }: {
+type PinPointerHandlers = Partial<Record<"onPointerDown" | "onPointerMove" | "onPointerUp", (event: ReactPointerEvent<HTMLButtonElement>) => void>>;
+
+function Pin({ place, x, y, selected, onSelect, onHover, fanIndex, draggable = false, gripped = false, onPointerDown, onPointerMove, onPointerUp }: {
   place: ReelPlace;
   x: number;
   y: number;
@@ -210,15 +378,22 @@ function Pin({ place, x, y, selected, onSelect, onHover, fanIndex }: {
   onSelect: (key: string) => void;
   onHover: (key: string | null) => void;
   fanIndex?: number;
-}) {
+  draggable?: boolean;
+  gripped?: boolean;
+} & PinPointerHandlers) {
   const style = REEL_CATEGORIES[place.cat];
   return (
     <button
       type="button"
       tabIndex={-1}
-      className={`umbra-reel-pin${selected ? " is-selected" : ""}${fanIndex !== undefined ? " umbra-stamp" : ""}`}
-      style={{ left: x, top: y, animationDelay: fanIndex !== undefined ? `${fanIndex * 18}ms` : undefined } as CSSProperties}
+      className={`umbra-reel-pin${selected ? " is-selected" : ""}${fanIndex !== undefined ? " umbra-stamp" : ""}${draggable ? " is-draggable" : ""}${gripped ? " is-gripped" : ""}`}
+      // Placed with `translate`, not `transform`, so the grip swell's and the stamp's `scale` never multiplies the offset.
+      style={{ translate: `${x}px ${y}px`, animationDelay: fanIndex !== undefined ? `${fanIndex * 18}ms` : undefined } as CSSProperties}
       aria-label={`${place.name}, ${style.label}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") onHover(place.key);
       }}

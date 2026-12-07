@@ -68,7 +68,7 @@ export default function FloatingMapControls({
           aria-pressed={reelsOn}
           aria-label={reelsOn ? "Hide saved reels" : "Show saved reels"}
           title={reelsOn ? "Hide saved reels" : "Show saved reels"}
-          className={`flex w-12 h-12 self-center shadow-hard-2 items-center justify-center transition-colors ${
+          className={`flex w-12 h-12 shadow-hard-2 items-center justify-center transition-colors ${
             reelsOn ? "bg-ink text-on-ink" : "bg-panel text-ink-muted hover:text-ink"
           }`}
         >

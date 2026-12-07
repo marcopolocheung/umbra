@@ -43,6 +43,15 @@ describe("composeReelLayer", () => {
     expect([far.x, far.y, far.pushed]).toEqual([900, 100, false]);
   });
 
+  it("spaces an opened count's pins a full 44px hit area apart", () => {
+    // Ten places in one building: a ring big enough that the spacing, not the minimum radius, decides.
+    const block = Array.from({ length: 10 }, (_, i) => ({ key: `k${i}`, x: 400 + (i % 4) * 3, y: 300 + Math.floor(i / 4) * 3 }));
+    const pins = composeReelLayer(block, 13, countId(block)).fan?.pins ?? [];
+    expect(pins.length).toBe(10);
+    for (let i = 0; i < pins.length; i++)
+      for (let j = i + 1; j < pins.length; j++) expect(Math.hypot(pins[i].x - pins[j].x, pins[i].y - pins[j].y)).toBeGreaterThanOrEqual(44 - 1e-6);
+  });
+
   it("opens nothing when the stored count no longer exists", () => {
     expect(composeReelLayer(POINTS, 13, countId([{ key: "a", x: 0, y: 0 }, { key: "zz", x: 0, y: 0 }])).fan).toBeNull();
     expect(composeReelLayer(POINTS, REEL_STREET_ZOOM, composeReelLayer(POINTS, 13, null).counts[0].id).fan).toBeNull();

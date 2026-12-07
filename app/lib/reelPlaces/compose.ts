@@ -4,8 +4,8 @@ import { cluster, fanSlots, makeRoom, type PinCluster, type ScreenPoint } from "
 export const REEL_STREET_ZOOM = 15;
 /** Pins closer than this on screen merge into a count below street zoom: room for a 44px count and its ring. */
 export const REEL_CLUSTER_RADIUS_PX = 56;
-/** Spacing between pins along an opened count's ring. */
-export const REEL_FAN_GAP_PX = 32;
+/** Spacing between pins along an opened count's ring: a full 44px hit area each, so neighbours on the ring don't overlap. */
+export const REEL_FAN_GAP_PX = 44;
 /** Room between the ring and the neighbours it pushes aside. */
 export const REEL_CLEAR_PAD_PX = 30;
 
