@@ -490,6 +490,13 @@ pleasant meeting point; minimizing the *worst* individual burden is arguably fai
 average — expose the tradeoff), **Shadow Chase** (an outing that reorders as the sun moves;
 lawful paths only, never reward unsafe crossings).
 
+### Owner-requested — Track M, reel map *(added 2026-12-07)*
+
+A layer of the owner's saved Hong Kong places, with a guidebook directory and entry, switched
+on over whatever is drawn. It passes the first question through one button: every entry's
+**Directions here** turns a saved list into a shaded walk. Sequential, one PR per checkpoint →
+`docs/tracks/TRACK_M.md`.
+
 ### NOT DOING — and why
 
 Recorded so no session re-litigates them: the original out-of-scope list plus the research
