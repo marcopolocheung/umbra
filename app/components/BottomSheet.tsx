@@ -45,6 +45,8 @@ function nearestSnap(heightPx: number, viewportHeight: number): SnapPoint {
 }
 
 export default function BottomSheet({ snap, onSnapChange, children, contentKey, rainMode = false, windFromDeg = null, windSpeedMs = null }: BottomSheetProps) {
+  // Directions and the reel directory (Track M) read on the station rail.
+  const railed = contentKey === "DIRECTIONS" || contentKey === "REELS";
   const sheetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
@@ -187,8 +189,8 @@ export default function BottomSheet({ snap, onSnapChange, children, contentKey, 
         <div className="w-8 h-1" style={{ background: "var(--color-ink)" }} />
       </div>
 
-      <div ref={scrollRef} id="directions-phone-scroll" className={`relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-3 ${contentKey === "DIRECTIONS" ? "directions-scroll" : "px-3 umbra-scrollbar"}`}>
-        {contentKey === "DIRECTIONS" && <DirectionsScrollDecor scrollRef={scrollRef} rainMode={rainMode} windFromDeg={windFromDeg} windSpeedMs={windSpeedMs} />}
+      <div ref={scrollRef} id="directions-phone-scroll" className={`relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-3 ${railed ? "directions-scroll" : "px-3 umbra-scrollbar"}`}>
+        {railed && <DirectionsScrollDecor scrollRef={scrollRef} rainMode={contentKey === "DIRECTIONS" && rainMode} windFromDeg={windFromDeg} windSpeedMs={windSpeedMs} label={contentKey === "REELS" ? "Reel directory sections" : undefined} />}
         {children}
       </div>
     </div>

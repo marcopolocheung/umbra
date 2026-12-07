@@ -254,6 +254,8 @@
   --shadow-xl: 4px 4px 0 #1b1512;
   --shadow-2xl: 4px 4px 0 #1b1512;
   --shadow-map-marker: 2px 2px 0 var(--color-map-route);
+  /* The reel map's bullets and pins (Track M): a 1px ink hairline round the cream ring, so a pale ink holds on pale ground. */
+  --shadow-reel-ring: 0 0 0 1px var(--color-ink);
   /* The same hard shadow for a clipped map marker, which a box-shadow would lose. */
   --filter-map-marker: drop-shadow(var(--shadow-map-marker));
   --radius: 4px;
@@ -750,6 +752,43 @@ body {
   /* On a coloured plate, bare labels take the plate's ink instead of their own. */
   :is(.umbra-plate--shade, .umbra-plate--ink) :is(.umbra-kicker, .umbra-stamp-badge__ink) { color: inherit; }
   .umbra-kicker.umbra-plate { padding: 0.35em 0.75em; color: var(--color-on-ink); }
+
+  /* Reel map (Track M): a post type's bullet, its ink and letter inside a cream ring. A
+     neighbourhood-only place is a dashed ring in its ink. */
+  .umbra-reel-bullet {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--color-panel);
+    border-radius: var(--radius-circle);
+    box-shadow: var(--shadow-reel-ring);
+    background: var(--reel-fill);
+    color: var(--reel-ink);
+    font-family: var(--font-label);
+    font-weight: 800;
+    font-size: var(--text-caption);
+    line-height: 1;
+  }
+  .umbra-reel-bullet--area { border: 2px dashed var(--reel-fill); background: var(--color-panel); color: var(--color-ink); box-shadow: none; }
+  /* A directory line: bullet, name, dot leader, reel numbers. */
+  .umbra-reel-row {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    color: var(--color-ink);
+  }
+  .umbra-reel-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); }
+  .umbra-reel-row__leader { flex: 1; min-width: 1rem; margin-bottom: 0.3rem; align-self: flex-end; border-bottom: 2px dotted var(--color-rule); }
+  .umbra-reel-row:hover .umbra-reel-row__leader { border-bottom-color: var(--color-ink); }
+  .umbra-reel-row__reels { flex: none; font-family: var(--font-mono); font-size: var(--text-caption); color: var(--color-ink-muted); }
+  .umbra-reel-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
 
   .umbra-tag {
     display: inline-flex;

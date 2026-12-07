@@ -6,6 +6,8 @@ interface DirectionsScrollDecorProps {
   rainMode: boolean;
   windFromDeg: number | null;
   windSpeedMs: number | null;
+  /** What the rail scrolls through, for screen readers. The reel directory reuses the rail. */
+  label?: string;
 }
 
 interface RailPosition {
@@ -21,7 +23,7 @@ const initialPosition: RailPosition = { height: 0, progress: 0, section: "Start"
 
 function clamp(value: number): number { return Math.max(0, Math.min(1, value)); }
 
-export default function DirectionsScrollDecor({ scrollRef, rainMode, windFromDeg, windSpeedMs }: DirectionsScrollDecorProps) {
+export default function DirectionsScrollDecor({ scrollRef, rainMode, windFromDeg, windSpeedMs, label = "Directions sections" }: DirectionsScrollDecorProps) {
   const [position, setPosition] = useState(initialPosition);
   const [dragging, setDragging] = useState(false);
   // The station tag shows while you scroll and fades soon after the last scroll.
@@ -140,7 +142,7 @@ export default function DirectionsScrollDecor({ scrollRef, rainMode, windFromDeg
       data-live={dragging || live}
       data-dragging={dragging}
       role="scrollbar"
-      aria-label="Directions sections"
+      aria-label={label}
       aria-controls={scrollRef.current?.id}
       aria-orientation="vertical"
       aria-valuemin={0}

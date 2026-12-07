@@ -48,12 +48,16 @@ import { contextConditionsLabel, resolveExposureContext } from "./lib/exposure";
 import { sunriseSunset } from "./lib/sunTimes";
 
 import { useAgent } from "./hooks/useAgent";
+import { useReelPlaces } from "./hooks/useReelPlaces";
+import type { ReelPlace } from "./lib/reelPlaces/types";
 import { assistantPinId, type AssistantPin } from "./lib/agent/tools";
 import type { MapObject } from "./lib/agent/receipts";
 import { fetchCloudCoverForecast } from "./services/weather";
 import { loadShadowCurrent, shadowApiBase, type ShadowCurrent } from "./lib/shadowField/remoteCatalog";
 
 const MapView = lazy(() => import("./components/MapView"));
+// Track M: the reel directory and its dataset load on first open, never with the app.
+const ReelPanel = lazy(() => import("./components/ReelPanel"));
 const SHADOW_LEGEND_STORAGE_KEY = "umbra:shadowLegendDismissed";
 
 function readShadowLegendDismissed(): boolean {
@@ -738,6 +742,65 @@ export default function Home() {
     handleTabChange("directions");
   };
 
+  // -- Track M: saved reels. Choosing the panel never changes the phase, so a drawn route stays. --
+  const reels = useReelPlaces();
+  const handleOpenReels = () => {
+    setSidebarOpen(true);
+    setActiveTab("reels");
+    setMenuOpen(true);
+    setBottomSheetSnap("mid");
+  };
+  const handleCloseReels = () => setActiveTab(phase === "DIRECTIONS" || phase === "NAVIGATING" ? "directions" : "map");
+  // The camera moves through the map itself: `jumpTo` would also reset the selected time.
+  const handleReelFlyTo = useCallback((place: ReelPlace) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const camera = { center: [place.lng, place.lat] as [number, number], zoom: Math.max(map.getZoom(), 16) };
+    const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) map.jumpTo(camera);
+    else map.easeTo({ ...camera, duration: 500 });
+  }, [mapRef]);
+  const handleReelDirections = (place: ReelPlace) => {
+    handleSetWaypointB([place.lng, place.lat], place.name);
+    dispatch({ type: "START_DIRECTIONS" });
+    // Already in directions, the phase doesn't change and the sync effect doesn't run.
+    setActiveTab("directions");
+  };
+  const handleReelAddStop = phase === "DIRECTIONS"
+    ? (place: ReelPlace) => {
+        handleAddAdditionalWaypoint([place.lng, place.lat], place.name);
+        setActiveTab("directions");
+      }
+    : undefined;
+  // Recomputed when the map settles (mapCenter changes on moveend), only while the filter is on.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mapCenter is the moveend signal for the ref's bounds
+  const reelViewBounds = useMemo(() => {
+    if (activeTab !== "reels" || !reels.inViewOnly) return null;
+    const b = mapRef.current?.getBounds();
+    return b ? { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() } : null;
+  }, [activeTab, reels.inViewOnly, mapCenter, mapRef]);
+  const renderReelPanel = (phone: boolean) => (
+    <Suspense fallback={null}>
+      <ReelPanel
+        selectedKey={reels.selectedKey}
+        view={reels.view}
+        onViewChange={reels.setView}
+        onSelect={reels.select}
+        onFlyTo={handleReelFlyTo}
+        query={reels.query}
+        onQueryChange={reels.setQuery}
+        inViewOnly={reels.inViewOnly}
+        onInViewOnlyChange={reels.setInViewOnly}
+        viewBounds={reelViewBounds}
+        mapCenter={mapCenter}
+        onGoToCity={() => jumpTo([114.17, 22.3], 12)}
+        onDirections={handleReelDirections}
+        onAddStop={handleReelAddStop}
+        onClose={phone ? handleCloseReels : undefined}
+      />
+    </Suspense>
+  );
+
   // Keep tab synced with phase changes
   useEffect(() => {
     if (phase === "DIRECTIONS" || phase === "NAVIGATING") {
@@ -1225,6 +1288,7 @@ export default function Home() {
 
   // -- Phase-aware sidebar content --
   const sidebarContent = (() => {
+    if (activeTab === "reels") return renderReelPanel(false);
     switch (phase) {
       case "PLACE_DETAIL":
         return selectedPlace ? (
@@ -1239,6 +1303,7 @@ export default function Home() {
             onDrawRoute={handleDrawModeToggle}
             drawMode={drawMode}
             onSunBudget={sunBudget.enter}
+            onReels={handleOpenReels}
           />
         );
 
@@ -1351,6 +1416,7 @@ export default function Home() {
             onDrawRoute={handleDrawModeToggle}
             drawMode={drawMode}
             onSunBudget={sunBudget.enter}
+            onReels={handleOpenReels}
           />
         );
     }
@@ -1569,8 +1635,10 @@ export default function Home() {
         </button>
       )}
       {!uiHidden && menuOpen && (
-        <BottomSheet snap={bottomSheetSnap} onSnapChange={setBottomSheetSnap} contentKey={phase} rainMode={rainMode} windFromDeg={rainWindFromDeg} windSpeedMs={rainWindMs}>
-          {phase === "PLACE_DETAIL" && selectedPlace ? (
+        <BottomSheet snap={bottomSheetSnap} onSnapChange={setBottomSheetSnap} contentKey={activeTab === "reels" ? "REELS" : phase} rainMode={rainMode} windFromDeg={rainWindFromDeg} windSpeedMs={rainWindMs}>
+          {activeTab === "reels" ? (
+            renderReelPanel(true)
+          ) : phase === "PLACE_DETAIL" && selectedPlace ? (
             <PlaceDetail
               place={selectedPlace}
               onDirections={() => dispatch({ type: "START_DIRECTIONS" })}
@@ -1668,6 +1736,7 @@ export default function Home() {
                 onDrawRoute={handleDrawModeToggle}
                 drawMode={drawMode}
                 onSunBudget={sunBudget.enter}
+                onReels={handleOpenReels}
               />}
               <div
                 className="mt-2 border p-1.5 flex flex-col gap-1"

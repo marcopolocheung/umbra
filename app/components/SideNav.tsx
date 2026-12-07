@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import DirectionsScrollDecor from "./DirectionsScrollDecor";
 
-export type SideNavTab = "map" | "directions" | "history" | "saved" | "settings";
+export type SideNavTab = "map" | "directions" | "reels" | "history" | "saved" | "settings";
 
 interface SideNavProps {
   activeTab: SideNavTab;
@@ -15,6 +15,7 @@ interface SideNavProps {
 const tabs: { id: SideNavTab; icon: string; label: string }[] = [
   { id: "map", icon: "map", label: "Map" },
   { id: "directions", icon: "directions", label: "Directions" },
+  { id: "reels", icon: "bookmarks", label: "Reels" },
   { id: "history", icon: "history", label: "Shadow History" },
   { id: "saved", icon: "bookmark", label: "Saved Routes" },
   { id: "settings", icon: "settings", label: "Settings" },
@@ -22,6 +23,8 @@ const tabs: { id: SideNavTab; icon: string; label: string }[] = [
 
 export default function SideNav({ activeTab, onTabChange, children, rainMode = false, windFromDeg = null, windSpeedMs = null }: SideNavProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Directions and the reel directory both read on the station rail.
+  const railed = activeTab === "directions" || activeTab === "reels";
   return (
     <div className="flex flex-col h-full pt-20 px-4 pb-4">
       {/* Navigation tabs — horizontal row */}
@@ -51,8 +54,8 @@ export default function SideNav({ activeTab, onTabChange, children, rainMode = f
       </nav>
 
       {/* Phase-dependent content */}
-      <div ref={scrollRef} id="directions-desktop-scroll" className={`relative mt-6 flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${activeTab === "directions" ? "-mx-4 directions-scroll" : "umbra-scrollbar"}`}>
-        {activeTab === "directions" && <DirectionsScrollDecor scrollRef={scrollRef} rainMode={rainMode} windFromDeg={windFromDeg} windSpeedMs={windSpeedMs} />}
+      <div ref={scrollRef} id="directions-desktop-scroll" className={`relative mt-6 flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${railed ? "-mx-4 directions-scroll" : "umbra-scrollbar"}`}>
+        {railed && <DirectionsScrollDecor scrollRef={scrollRef} rainMode={activeTab === "directions" && rainMode} windFromDeg={windFromDeg} windSpeedMs={windSpeedMs} label={activeTab === "reels" ? "Reel directory sections" : undefined} />}
         {children}
       </div>
     </div>
