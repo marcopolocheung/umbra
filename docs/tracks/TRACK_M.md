@@ -91,7 +91,7 @@ canonical record of what was decided; the mock is not shipped.
 ### M1 — Data, pure logic, hook, tokens
 
 No UI. `app/lib/reelPlaces/{types,categories,layout}.ts`, the JSON and its README,
-`loadSavedPlaces()`, `useReelPlaces`, and the ink roles in `globals.css`.
+`loadReelPlaces()`, `useReelPlaces`, and the ink roles in `globals.css`.
 
 - `cluster(points, radiusPx)`: no point joins a cluster whose centre is farther than the radius.
 - `ringSlots(n, gap, startBearing)`: two rings past 12; members map to slots by bearing, so a
