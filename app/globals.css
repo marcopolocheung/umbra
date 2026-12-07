@@ -141,6 +141,24 @@
   --color-on-rain: #f8efdf;
   --color-on-danger: #f8efdf;
 
+  /* Reel map post types (Track M): seven inks off the reserved sun, shade, canopy,
+     rain and danger ramps, always paired with the letter printed on the pin. Each
+     letter ink reaches 4.5:1 on its fill. Theme-fixed except sights, which is ink. */
+  --color-reel-eat: #a8325f;
+  --color-reel-cafe: #6e4423;
+  --color-reel-shop: #e2b007;
+  --color-reel-sight: var(--color-ink);
+  --color-reel-outdoor: #8a8a3c;
+  --color-reel-do: #d48ac4;
+  --color-reel-event: #24625f;
+  --color-on-reel-eat: #f8efdf;
+  --color-on-reel-cafe: #f8efdf;
+  --color-on-reel-shop: #1b1512;
+  --color-on-reel-sight: var(--color-on-ink);
+  --color-on-reel-outdoor: #1b1512;
+  --color-on-reel-do: #1b1512;
+  --color-on-reel-event: #f8efdf;
+
   /* Line identity is always paired with a station/line identifier. */
   --color-line-blue-accent: #60cde3;
   --color-line-blue-on: #10130d;
