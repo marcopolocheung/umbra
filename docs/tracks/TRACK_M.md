@@ -18,7 +18,10 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Active checkpoint:** M4 in review (#425, branch `feat/m4-street-physics`). Next: **M5**, after M4 merges. Merged: M0 #419, M1 #420, M2 #421, M3 #422.
+- **Track M is complete** once this checkpoint, M6 (branch `feat/m6-territory-hatching`), and M5
+  (#427, `feat/m5-dockable-panel`) are merged: M0–M6 are all built, and no checkpoint remains. The owner asked
+  not to wait on merges, so M6 branched off main before M5 merged. Merged: M0 #419, M1 #420, M2 #421, M3
+  #422, M4 #425.
 - **M3 review debt, paid in M4's first commit:** M3 shipped without `interface-reviewer` or the cold
   verifier; both ran on main before M4. Fixed: the OpenStreetMap credit line, area-pin hairline, 44px
   spacing on an opened count (rings sized by chord), toggle alignment, threads to drawn pins, a selected
@@ -33,12 +36,23 @@ canonical record of what was decided; the mock is not shipped.
   80ms cutoff, made continuous). Pins are placed with `translate`; the grip swell is `scale: 1.14`.
   One drag at a time: a second finger mid-drag is ignored. Touch is untested by automation (the
   phone e2e drives a mouse at 390×844); a real-phone check is outstanding.
+- **M6 decisions:** the owner reviewed the DATA.GOV.HK terms (free reuse and redistribution with
+  attribution and an indemnity, silent on adaptation) and chose to clip HAD's boundaries to the
+  OpenStreetMap coastline anyway (2026-12-07); the clipped `hk-territories.json` is therefore ODbL, and
+  `data/README.md` records both sources. `scripts/reelPlaces/build_territories.py` rebuilds it
+  (shapely; Overpass for the coastline). The territories read by **pattern**, not colour (HK Island
+  diagonals, Kowloon dots, New Territories level lines, Lantau cross-hatch, in the map's route ink at
+  45%), so no reserved colour is spent. The hatching is SVG in the layer's ink layer, under every pin,
+  whole below zoom 13 and faded out by 15 (`territoryOpacity`); its outlines load the first time the
+  layer is drawn below street zoom. While it shows, the credit names HAD and DATA.GOV.HK. The map key
+  is a "Map key" button beside the credit (phones: above it), hidden with `uiHidden`; the directory's
+  territory chapters carry the same hatch.
 - **Verifying on this machine:** Chromium's libraries are in `~/.local/chromium-libs` (miniconda is
   gone): `LD_LIBRARY_PATH=$HOME/.local/chromium-libs/root/usr/lib/x86_64-linux-gnu`. Shots need the
   Material Symbols font from Google Fonts, so run the shot pass outside the sandbox or icons render as
   words. Pass `&date=…&time=12:00` (or `21:00`) so day shots sit on the paper basemap. There is no
   `.env`, so `npm run dev` runs only on the fixture basemap; the smoke spec's route step can't pass
-  under dev (its stubs target the production `/api/overpass` path), before or after M4.
+  under dev (its stubs target the production `/api/overpass` path), before or after M4 and M6.
 - Data exists outside the repo (`~/hk-map/src/data.json`, built 2026-12-07): 107 reels →
   115 places with category, territory, district, neighbourhood, coordinates and their
   precision, nearest MTR station, time to allow, best time, nearby saved places, reel links,

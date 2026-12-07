@@ -70,3 +70,15 @@ export interface ReelDataset {
   reels: Reel[];
   places: Record<string, ReelPlace>;
 }
+
+/** M6: one territory's land, from the HAD district boundaries clipped to the OpenStreetMap coastline. */
+export interface ReelTerritory {
+  type: "Feature";
+  properties: { region: ReelRegion; districts: string[] };
+  geometry: { type: "MultiPolygon"; coordinates: [number, number][][][] };
+}
+
+export interface ReelTerritories {
+  type: "FeatureCollection";
+  features: ReelTerritory[];
+}

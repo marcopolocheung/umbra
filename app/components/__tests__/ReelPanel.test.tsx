@@ -65,6 +65,17 @@ describe("ReelPanel", () => {
     expect(screen.getByText(precisionCaption(KUNG_WO))).toBeTruthy();
   });
 
+  it("heads each territory with the hatch the map draws for it zoomed out", async () => {
+    render(<Harness />);
+    const directory = await screen.findByRole("tabpanel");
+    const keys = { "Hong Kong Island": "hki", Kowloon: "kln", "New Territories": "nt", "Lantau & Islands": "lan" } as Record<string, string>;
+    for (const region of REGIONS) {
+      const fill = within(directory).getByRole("region", { name: region }).querySelector("h3 rect")?.getAttribute("fill");
+      expect(fill).toBe(`url(#reel-directory-hatch-${keys[region]})`);
+      expect(document.getElementById(`reel-directory-hatch-${keys[region]}`)?.tagName.toLowerCase()).toBe("pattern");
+    }
+  });
+
   it("keeps the entry tab unusable until a place is picked", async () => {
     render(<Harness />);
     await screen.findByRole("tabpanel");

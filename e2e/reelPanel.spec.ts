@@ -98,3 +98,22 @@ test("dragging another pin at street zoom leaves the open entry alone; clicking 
   await expect(panel.getByRole("heading", { level: 2, name: "Lau Sum Kee Noodle" })).toBeVisible();
 });
 
+test("the directory heads each territory with the hatch the map draws for it zoomed out", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "smoke", "The fixture basemap covers the panel");
+  await stubNetwork(page, { basemap: "fixture" });
+  await page.goto("/?lat=22.36&lng=114.13&z=11");
+  await page.getByRole("button", { name: "Open panel" }).click();
+  await page.getByRole("button", { name: /Reels$/ }).click();
+  const panel = page.getByRole("region", { name: "Saved reels" }).filter({ visible: true });
+  for (const [region, key] of [["Hong Kong Island", "hki"], ["Kowloon", "kln"], ["New Territories", "nt"], ["Lantau & Islands", "lan"]] as const) {
+    const swatch = panel.getByRole("region", { name: region }).locator("h3 svg");
+    await expect(swatch).toBeVisible();
+    await expect(swatch.locator("rect")).toHaveAttribute("fill", `url(#reel-directory-hatch-${key})`);
+  }
+  // The same hatch on the map, once the layer is on.
+  await page.getByRole("button", { name: "Show saved reels" }).filter({ visible: true }).click();
+  await expect(page.locator(".umbra-reel-territories path[fill='url(#reel-hatch-kln)']")).toHaveCount(1);
+  await panel.getByRole("region", { name: "Kowloon" }).locator("h3").scrollIntoViewIfNeeded();
+  await shoot(page, "desktop-directory-hatch");
+});
+
