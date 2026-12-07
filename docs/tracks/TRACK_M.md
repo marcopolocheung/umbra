@@ -18,7 +18,7 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Active checkpoint:** M1 — data, pure logic, hook, tokens. M0 (this brief) is the first PR.
+- **Active checkpoint:** M1 — data, pure logic, hook, tokens. M0 (this brief) is PR #419.
 - Data exists outside the repo (`~/hk-map/src/data.json`, built 2026-12-07): 107 reels →
   115 places with category, territory, district, neighbourhood, coordinates and their
   precision, nearest MTR station, time to allow, best time, nearby saved places, reel links,
