@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type * as maplibregl from "maplibre-gl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import data from "../../lib/reelPlaces/data/hk-places.json";
 import type { ReelDataset } from "../../lib/reelPlaces/types";
 import ReelLayer from "../ReelLayer";
@@ -111,7 +111,9 @@ describe("ReelLayer", () => {
     await renderLayer(13, { selectedKey: "bakehouse" });
     const ends = new Set([...document.querySelectorAll(".umbra-reel-thread")].flatMap((t) => (t.getAttribute("points") ?? "").split(" ")));
     const drawn = new Set(
-      [...document.querySelectorAll<HTMLElement>(".umbra-reel-pin, .umbra-reel-count")].map((el) => `${parseFloat(el.style.left)},${parseFloat(el.style.top)}`),
+      [...document.querySelectorAll<HTMLElement>(".umbra-reel-pin, .umbra-reel-count")].map((el) =>
+        el.style.translate ? el.style.translate.replace(/px/g, "").replace(" ", ",") : `${parseFloat(el.style.left)},${parseFloat(el.style.top)}`,
+      ),
     );
     expect(ends.size).toBeGreaterThan(0);
     for (const end of ends) expect(drawn.has(end)).toBe(true);
@@ -123,3 +125,124 @@ describe("ReelLayer", () => {
     expect(document.querySelectorAll(".umbra-reel-thread").length).toBe(2);
   });
 });
+
+describe("ReelLayer at street zoom (M4)", () => {
+  const LAU = dataset.places.lausumkee;
+  const label = (p: typeof KUNG_WO) => new RegExp(`^${p.name.replace(/[()]/g, "\\$&")}, `);
+  const pos = (el: HTMLElement) => (el.style.translate || "0px 0px").split(" ").map((v) => parseFloat(v));
+
+  /** Animation frames run by hand, 16 ms apart, in step with performance.now(). */
+  let frames: FrameRequestCallback[] = [];
+  let clock = 0;
+  beforeEach(() => {
+    frames = [];
+    clock = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  const run = (n: number) =>
+    act(() => {
+      for (let i = 0; i < n && frames.length; i++) {
+        clock += 16;
+        const due = frames;
+        frames = [];
+        for (const cb of due) cb(clock);
+      }
+    });
+  const drag = (el: HTMLElement, dx: number, dy: number) => {
+    const [x, y] = [100, 100];
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX: x, clientY: y });
+    for (let i = 1; i <= 5; i++) {
+      clock += 16;
+      fireEvent.pointerMove(el, { pointerId: 1, clientX: x + (dx * i) / 5, clientY: y + (dy * i) / 5 });
+      run(1);
+    }
+    fireEvent.pointerUp(el, { pointerId: 1, clientX: x + dx, clientY: y + dy });
+    fireEvent.click(el);
+  };
+
+  it("never opens the entry at the end of a drag; a plain click still does", async () => {
+    const { onSelect } = await renderLayer(17);
+    run(200);
+    const pin = screen.getByRole("button", { name: label(KUNG_WO) });
+    expect(pin.className).toContain("is-draggable");
+    drag(pin, 0, 60);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(pin, { pointerId: 2, button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(pin, { pointerId: 2, clientX: 52, clientY: 51 }); // inside the slop: still a tap
+    fireEvent.pointerUp(pin, { pointerId: 2, clientX: 52, clientY: 51 });
+    fireEvent.click(pin);
+    expect(onSelect).toHaveBeenCalledWith("kungwo");
+  });
+
+  it("stretches a dragged pin on a rubber band, swells it, then springs it home", async () => {
+    await renderLayer(17);
+    run(200);
+    const pin = screen.getByRole("button", { name: label(KUNG_WO) });
+    const [hx, hy] = pos(pin);
+    fireEvent.pointerDown(pin, { pointerId: 1, button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(pin, { pointerId: 1, clientX: 0, clientY: -600 });
+    run(1);
+    const [, gy] = pos(pin);
+    expect(hy - gy).toBeGreaterThan(80);
+    expect(hy - gy).toBeLessThan(90);
+    expect(pin.className).toContain("is-gripped");
+    expect(document.querySelectorAll(".umbra-reel-foot").length).toBeGreaterThan(0);
+
+    fireEvent.pointerUp(pin, { pointerId: 1, clientX: 0, clientY: -600 });
+    expect(pin.className).not.toContain("is-gripped");
+    let overshot = false;
+    for (let i = 0; i < 300 && frames.length; i++) {
+      run(1);
+      if (pos(pin)[1] > hy + 1) overshot = true;
+    }
+    expect(overshot).toBe(true);
+    const [ex, ey] = pos(pin);
+    expect(Math.hypot(ex - hx, ey - hy)).toBeLessThan(1);
+  });
+
+  it("shoves the neighbour a dragged pin runs into", async () => {
+    await renderLayer(17);
+    run(200);
+    const kungwo = screen.getByRole("button", { name: label(KUNG_WO) });
+    const lau = screen.getByRole("button", { name: label(LAU) });
+    const [kx, ky] = pos(kungwo);
+    const [lx, ly] = pos(lau);
+    const toward = Math.hypot(lx - kx, ly - ky);
+    fireEvent.pointerDown(kungwo, { pointerId: 1, button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(kungwo, { pointerId: 1, clientX: ((lx - kx) / toward) * 400, clientY: ((ly - ky) / toward) * 400 });
+    run(20);
+    const [nx, ny] = pos(lau);
+    expect(Math.hypot(nx - lx, ny - ly)).toBeGreaterThan(5);
+    const [dx, dy] = pos(kungwo);
+    expect(Math.hypot(nx - dx, ny - dy)).toBeGreaterThanOrEqual(27);
+  });
+
+  it("snaps home with no spring under reduced motion", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener: () => {}, removeEventListener: () => {} }));
+    await renderLayer(17);
+    run(5);
+    const pin = screen.getByRole("button", { name: label(KUNG_WO) });
+    const [hx, hy] = pos(pin);
+    fireEvent.pointerDown(pin, { pointerId: 1, button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(pin, { pointerId: 1, clientX: 0, clientY: -60 });
+    run(1);
+    expect(pos(pin)[1]).toBeLessThan(hy - 30);
+    fireEvent.pointerUp(pin, { pointerId: 1, clientX: 0, clientY: -60 });
+    run(1);
+    expect(pos(pin)).toEqual([hx, hy]);
+    expect(frames).toHaveLength(0);
+  });
+
+  it("is not draggable below street zoom", async () => {
+    await renderLayer(14.5);
+    for (const pin of document.querySelectorAll(".umbra-reel-pin")) expect(pin.className).not.toContain("is-draggable");
+  });
+});
+

@@ -18,7 +18,24 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Active checkpoint:** M3 in review (#422, branch `feat/m3-reel-layer`). Next: **M4**, after #422 merges. Merged: M0 #419, M1 #420, M2 #421.
+- **Active checkpoint:** M4 in review (branch `feat/m4-street-physics`). Next: **M5**, after M4 merges. Merged: M0 #419, M1 #420, M2 #421, M3 #422.
+- **M3 review debt, paid in M4's first commit:** M3 shipped without `interface-reviewer` or the cold
+  verifier; both ran on main before M4. Fixed: the OpenStreetMap credit line, area-pin hairline, 44px
+  spacing on an opened count (rings sized by chord), toggle alignment, threads to drawn pins, a selected
+  ring, "Click" wording, reduced-motion lift, stale hover, and `uiHidden` on desktop. Left as issues:
+  floating controls that follow the UI theme vanish on the night basemap (all controls, pre-M3), and the
+  desktop focus toggle sits under the open sidebar (pre-M3).
+- **M4 decisions:** the physics is `app/lib/reelPlaces/drag.ts` (pure, tested) driven by
+  `usePinPhysics` inside `ReelLayer`. Pins collide at 28px (bullet, shadow, hair), not 44px, so
+  street-zoom blocks stay near their true spots; a pin displaced ≥8px shows a leader to it.
+  `COIN_FRICTION` bleeds the fling for every ms the pointer sat still before release (the coin's
+  80ms cutoff, made continuous). Pins are placed with `translate`; the grip swell is `scale: 1.14`.
+- **Verifying on this machine:** Chromium's libraries are in `~/.local/chromium-libs` (miniconda is
+  gone): `LD_LIBRARY_PATH=$HOME/.local/chromium-libs/root/usr/lib/x86_64-linux-gnu`. Shots need the
+  Material Symbols font from Google Fonts, so run the shot pass outside the sandbox or icons render as
+  words. Pass `&date=…&time=12:00` (or `21:00`) so day shots sit on the paper basemap. There is no
+  `.env`, so `npm run dev` runs only on the fixture basemap; the smoke spec's route step can't pass
+  under dev (its stubs target the production `/api/overpass` path), before or after M4.
 - Data exists outside the repo (`~/hk-map/src/data.json`, built 2026-12-07): 107 reels →
   115 places with category, territory, district, neighbourhood, coordinates and their
   precision, nearest MTR station, time to allow, best time, nearby saved places, reel links,

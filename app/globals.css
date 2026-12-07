@@ -804,9 +804,11 @@ body {
   .umbra-reel-leader--soft { stroke-dasharray: 2 3; }
   .umbra-reel-foot { fill: var(--color-map-route); }
   .umbra-reel-clear { fill: none; stroke: var(--color-map-route); stroke-width: 1.5; stroke-dasharray: 4 4; }
-  /* A 44px hit area round a 24px bullet. */
+  /* A 44px hit area round a 24px bullet, placed by the `translate` property from the layer's corner. */
   .umbra-reel-pin {
     position: absolute;
+    top: 0;
+    left: 0;
     display: grid;
     place-items: center;
     width: 2.75rem;
@@ -825,6 +827,10 @@ body {
   /* Selected also takes a ring, so it reads without a hover to compare against (phones). */
   .umbra-reel-pin.is-selected .umbra-reel-pin__dot { outline: 2px solid var(--color-map-route); outline-offset: 2px; }
   .umbra-reel-pin.is-selected { z-index: 2; }
+  /* Street zoom (M4): pins can be dragged; a gripped pin swells and lifts above the rest. */
+  .umbra-reel-pin.is-draggable { touch-action: none; cursor: grab; }
+  .umbra-reel-pin.is-gripped { z-index: 3; scale: 1.14; cursor: grabbing; }
+  .umbra-reel-pin.is-gripped .umbra-reel-pin__dot { transform: translate(-2px, -2px); box-shadow: var(--shadow-reel-pin-lift); }
   .umbra-reel-count {
     position: absolute;
     display: grid;
@@ -855,9 +861,10 @@ body {
   }
   .umbra-reel-count:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-reel-pin-lift); }
   /* Credit for the places matched through OpenStreetMap, on a plate while the layer is on. */
+  /* Phones: above the Trip pill on the left, clear of the search pill, the legend and the control stack. */
   .umbra-reel-credit {
     position: absolute;
-    top: 5rem;
+    bottom: 9.5rem;
     left: 0.75rem;
     padding: 0.125rem 0.375rem;
     background: var(--color-panel);
@@ -866,7 +873,7 @@ body {
     pointer-events: none;
   }
   @media (min-width: 768px) {
-    .umbra-reel-credit { top: 1rem; left: auto; right: 1rem; }
+    .umbra-reel-credit { top: 1rem; bottom: auto; left: auto; right: 1rem; }
   }
   .umbra-reel-zoom {
     position: absolute;
@@ -1038,6 +1045,7 @@ body {
   }
   .umbra-stamp { animation: umbra-stamp var(--duration-stamp) var(--ease-stamp) backwards; }
   .umbra-reel-pin__dot { transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp); }
+  .umbra-reel-pin.is-draggable { transition: scale var(--duration-stamp-fast) var(--ease-stamp); }
   .umbra-reel-count { transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp); }
   .umbra-ink-reveal { animation: umbra-ink-reveal var(--duration-stamp-slow) linear backwards; }
 }
