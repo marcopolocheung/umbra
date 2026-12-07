@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useRef, useEffect, useCallback, type CSSProperties, type ReactNode } from "react";
 import type * as maplibregl from "maplibre-gl";
 
 interface AppShellProps {
@@ -13,6 +13,10 @@ interface AppShellProps {
   sidebarOpen: boolean;
   /** Called to toggle the sidebar open/closed */
   onSidebarToggle: () => void;
+  /** Desktop sidebar width in px, overriding `--spacing-sidebar` (the reel panel's resizable dock). */
+  sidebarWidth?: number;
+  /** True while that width is being dragged: the map follows at once instead of easing. */
+  sidebarResizing?: boolean;
 }
 
 /**
@@ -28,6 +32,8 @@ export default function AppShell({
   mapOverlays,
   sidebarOpen,
   onSidebarToggle,
+  sidebarWidth,
+  sidebarResizing = false,
 }: AppShellProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +55,10 @@ export default function AppShell({
     /* h-dvh (with an h-screen fallback) tracks the *visible* viewport, so
        mobile Chrome's bottom toolbar / new-tab bar no longer sits on top of
        the timeline and bottom sheet pinned to the container's bottom edge. */
-    <div className="relative flex h-screen supports-[height:100dvh]:h-dvh w-screen overflow-hidden" style={{ background: "var(--color-ground)" }}>
+    <div
+      className="relative flex h-screen supports-[height:100dvh]:h-dvh w-screen overflow-hidden"
+      style={{ background: "var(--color-ground)", ...(sidebarWidth ? { "--spacing-sidebar": `${sidebarWidth}px` } : {}) } as CSSProperties}
+    >
       {/* Collapsible sidebar — desktop only */}
       <aside
         className="hidden md:flex flex-col fixed left-0 top-0 h-full z-40 w-sidebar"
@@ -90,7 +99,7 @@ export default function AppShell({
           the map area past a narrow screen and pushed its right edge off (#162). */}
       <div
         className={`relative flex-1 min-h-0 overflow-hidden ${sidebarOpen ? "md:pl-sidebar" : ""}`}
-        style={{ transition: "padding-left 300ms ease-in-out" }}
+        style={{ transition: sidebarResizing ? "none" : "padding-left 300ms ease-in-out" }}
       >
         <div ref={mapContainerRef} className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
           {map}
