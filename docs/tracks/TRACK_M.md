@@ -18,7 +18,7 @@ canonical record of what was decided; the mock is not shipped.
 
 ## Current state
 
-- **Track M is complete** once this checkpoint, M6 (branch `feat/m6-territory-hatching`), and M5
+- **Track M is complete** once this checkpoint, M6 (#428, branch `feat/m6-territory-hatching`), and M5
   (#427, `feat/m5-dockable-panel`) are merged: M0–M6 are all built, and no checkpoint remains. The owner asked
   not to wait on merges, so M6 branched off main before M5 merged. Merged: M0 #419, M1 #420, M2 #421, M3
   #422, M4 #425.
