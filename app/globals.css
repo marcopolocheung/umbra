@@ -256,6 +256,10 @@
   --shadow-map-marker: 2px 2px 0 var(--color-map-route);
   /* The reel map's bullets and pins (Track M): a 1px ink hairline round the cream ring, so a pale ink holds on pale ground. */
   --shadow-reel-ring: 0 0 0 1px var(--color-ink);
+  /* A pin on the map adds the hard offset shadow, which grows when it lifts. Map overlays
+     follow the basemap (R4b), so these use the map's route ink, not the UI's. */
+  --shadow-reel-pin: 0 0 0 1px var(--color-map-route), 2px 2px 0 var(--color-map-route);
+  --shadow-reel-pin-lift: 0 0 0 1px var(--color-map-route), 4px 4px 0 var(--color-map-route);
   /* The same hard shadow for a clipped map marker, which a box-shadow would lose. */
   --filter-map-marker: drop-shadow(var(--shadow-map-marker));
   --radius: 4px;
@@ -789,6 +793,97 @@ body {
   .umbra-reel-row:hover .umbra-reel-row__leader { border-bottom-color: var(--color-ink); }
   .umbra-reel-row__reels { flex: none; font-family: var(--font-mono); font-size: var(--text-caption); color: var(--color-ink-muted); }
   .umbra-reel-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+
+  /* The reel map layer (Track M, M3): a DOM overlay, so nothing here touches canvas pixels. */
+  .umbra-reel-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .umbra-reel-layer__ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .umbra-reel-thread { fill: none; stroke: var(--color-map-route); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+  .umbra-reel-leader { stroke: var(--color-map-route); stroke-width: 1.3; }
+  .umbra-reel-leader--soft { stroke-dasharray: 2 3; }
+  .umbra-reel-foot { fill: var(--color-map-route); }
+  .umbra-reel-clear { fill: none; stroke: var(--color-map-route); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  /* A 44px hit area round a 24px bullet. */
+  .umbra-reel-pin {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -1.375rem 0 0 -1.375rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .umbra-reel-pin__dot { border-color: var(--color-map-casing); box-shadow: var(--shadow-reel-pin); transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp); }
+  .umbra-reel-pin__dot.umbra-reel-bullet--area { border-color: var(--reel-fill); background: var(--color-map-casing); color: var(--color-map-route); box-shadow: none; }
+  .umbra-reel-pin:hover .umbra-reel-pin__dot,
+  .umbra-reel-pin.is-selected .umbra-reel-pin__dot { transform: translate(-2px, -2px); box-shadow: var(--shadow-reel-pin-lift); }
+  .umbra-reel-pin.is-selected { z-index: 2; }
+  .umbra-reel-count {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -1.375rem 0 0 -1.375rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-circle);
+    background: var(--ring);
+    box-shadow: var(--shadow-reel-pin);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform var(--duration-stamp-fast) var(--ease-stamp), box-shadow var(--duration-stamp-fast) var(--ease-stamp);
+  }
+  .umbra-reel-count > span {
+    display: grid;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: var(--radius-circle);
+    background: var(--color-map-casing);
+    color: var(--color-map-route);
+    font-family: var(--font-numeric);
+    font-weight: 800;
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+  }
+  .umbra-reel-count:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-reel-pin-lift); }
+  .umbra-reel-zoom {
+    position: absolute;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    transform: translateX(-50%);
+    border: 2px solid var(--color-ink);
+    background: var(--color-panel);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-hard-1);
+    font-family: var(--font-label);
+    font-weight: 800;
+    font-size: var(--text-caption);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+  .umbra-reel-peek {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    max-width: 15rem;
+    padding: 0.5rem 0.75rem;
+    transform: translateY(-50%);
+    border: 2px solid var(--color-ink);
+    background: var(--color-panel);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-hard-2);
+    pointer-events: none;
+  }
+  .umbra-reel-peek__name { font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; line-height: 1.1; }
+  .umbra-reel-peek__hint { font-size: var(--text-caption); color: var(--color-ink-muted); }
 
   .umbra-tag {
     display: inline-flex;
